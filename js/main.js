@@ -1,0 +1,316 @@
+import { T } from './tuning.js';
+import { Input, poll } from './input.js';
+import { initTouch, showTouch, touchShown, placeBar, touchState } from './touch.js';
+import { initAudio, sfx, setMuted, isMuted, playMusic } from './audio.js';
+import { initSprites } from './sprites.js';
+import { newGame, update, retryFromCheckpoint, setAssist } from './game.js';
+import { renderGame, renderTitle, renderCard, renderIntro, renderEnding } from './render.js';
+import { STAGES, buildLevel } from './levels.js';
+
+// All visible text is data (plan T3), Korean and English (D6).
+const STR = {
+  ko: {
+    title1: '별별모험가', title2: '어드벤처', sub: '데모 · 월드 1',
+    start: '← → 스테이지 선택   Z 또는 Enter 시작', startPad: '십자키로 선택   A 버튼 시작',
+    locked: '잠김', done: '클리어', fresh: '도전!',
+    names: ['곰비', '타이', '루나'], abil: ['쿵! 내려찍기 · 밀기', '돌진', '2단 점프 · 활공'],
+    glyph: { key: { M: '← →', J: 'Z', A: 'X', S: 'C', T: '숫자 2', R: 'R' }, pad: { M: '십자키', J: 'A', A: 'X', S: 'RB', T: 'LB', R: 'Back' }, touch: { M: '◀ ▶', J: 'A', A: 'B', S: '얼굴 버튼으로', T: '얼굴 버튼으로', R: 'II 메뉴' } },
+    startTouch: '◀ ▶ 스테이지 선택   A 버튼 시작', nextTouch: 'A 버튼: 다음으로', skipTouch: 'A: 넘기기', toTitleTouch: 'A 버튼: 처음 화면으로', pauseHelpTouch: '◀ ▶ 선택   A 결정   II 닫기',
+    clear: '스테이지 클리어!', stars: '별조각', dol: '돌도리', time: '시간', retries: '다시 도전',
+    next: 'Z 또는 Enter: 다음으로', nextPad: 'A 버튼: 다음으로',
+    paused: '일시 정지', pauseMenu: ['계속하기', '체크포인트부터', '스테이지 처음부터', '스테이지 선택으로'],
+    assistOn: '도움 모드: 켜짐 (하트 5개)', assistOff: '도움 모드: 꺼짐', pauseHelp: '↑ ↓ 선택   Z 결정   P 닫기', pauseHelpPad: '십자키 선택   A 결정',
+    clickFirst: '키가 듣지 않으면 게임 화면을 한 번 클릭하세요',
+    found: '돌도리 발견!', cp: '체크포인트!', platOn: '발판이 움직이기 시작했다!', doorOpen: '문이 열렸다!',
+    boss1: '타이 차례!\n벽에 부딪혀 어질어질할 때 돌진으로 들이받자.',
+    boss2: '루나 차례!\n발판에서 2단 점프로 올라가 머리 위를 밟자.',
+    boss3: '곰비 차례!\n가까이 다가올 때 바로 옆에서 쿵!',
+    intro1: '골디가 공을 쫓다가 별삐의 별 기계를 건드려 버렸다!', intro2: '흩어진 별조각을 찾으러, 세 친구 출발!',
+    skip: 'Z: 넘기기', skipPad: 'A: 넘기기',
+    end1: '데모 클리어!', end2: '플레이해 주셔서 고맙습니다. 모험은 계속됩니다!',
+    credit1: '기획 · 제작  별별모험가 채널', credit2: '글꼴  Galmuri (SIL Open Font License)',
+    toTitle: 'Z 또는 Enter: 처음 화면으로', toTitlePad: 'A 버튼: 처음 화면으로',
+    help: '이동 ← →   점프 Z   능력 X   교대 C (1·2·3)   체크포인트부터 R   일시정지 P   소리 M   English L',
+    helpPad: '이동 십자키   점프 A   능력 X   교대 RB (이전 LB)   체크포인트부터 Back   일시정지 Start   (키보드: 소리 M, English L)',
+    full: '전체 화면',
+  },
+  en: {
+    title1: 'Byeolbyeol', title2: 'ADVENTURE', sub: 'Demo · World 1',
+    start: '← → choose a stage   Z or Enter to start', startPad: 'D-pad to choose   A to start',
+    locked: 'Locked', done: 'Clear', fresh: 'Go!',
+    names: ['Gombi', 'Tai', 'Luna'], abil: ['Ground pound · push', 'Dash', 'Double jump · glide'],
+    glyph: { key: { M: '← →', J: 'Z', A: 'X', S: 'C', T: 'key 2', R: 'R' }, pad: { M: 'D-pad', J: 'A', A: 'X', S: 'RB', T: 'LB', R: 'Back' }, touch: { M: '◀ ▶', J: 'A', A: 'B', S: 'a face button', T: 'the face button', R: 'The II menu' } },
+    startTouch: '◀ ▶ choose a stage   A to start', nextTouch: 'A: continue', skipTouch: 'A: skip', toTitleTouch: 'A: back to the title', pauseHelpTouch: '◀ ▶ choose   A select   II close',
+    clear: 'Stage clear!', stars: 'Star pieces', dol: 'Doldori', time: 'Time', retries: 'Retries',
+    next: 'Z or Enter: continue', nextPad: 'A: continue',
+    paused: 'Paused', pauseMenu: ['Resume', 'From the checkpoint', 'Restart the stage', 'Stage select'],
+    assistOn: 'Assist mode: on (5 hearts)', assistOff: 'Assist mode: off', pauseHelp: '↑ ↓ choose   Z select   P close', pauseHelpPad: 'D-pad choose   A select',
+    clickFirst: 'If keys do not respond, click the game once',
+    found: 'You found Doldori!', cp: 'Checkpoint!', platOn: 'The platform started to move!', doorOpen: 'The door is open!',
+    boss1: 'Tai\'s turn!\nWhen it hits the wall and gets dizzy, dash into it.',
+    boss2: 'Luna\'s turn!\nDouble jump from a platform and land on its head.',
+    boss3: 'Gombi\'s turn!\nWhen it comes close, pound right next to it!',
+    intro1: 'Goldie chased a ball right into Byeolppi\'s star machine!', intro2: 'The star pieces flew away. Three friends set off!',
+    skip: 'Z: skip', skipPad: 'A: skip',
+    end1: 'Demo clear!', end2: 'Thank you for playing. The adventure continues!',
+    credit1: 'Made by the Star Adventurers channel', credit2: 'Font: Galmuri (SIL Open Font License)',
+    toTitle: 'Z or Enter: back to the title', toTitlePad: 'A: back to the title',
+    help: 'Move ← →   Jump Z   Ability X   Swap C (1·2·3)   Checkpoint R   Pause P   Sound M   한국어 L',
+    helpPad: 'Move D-pad   Jump A   Ability X   Swap RB (back LB)   Checkpoint Back   Pause Start   (keyboard: Sound M, 한국어 L)',
+    full: 'Fullscreen',
+  },
+};
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const helpEl = document.getElementById('help-text');
+const fullBtn = document.getElementById('full');
+const buf = document.createElement('canvas');
+buf.width = T.W; buf.height = T.H;
+const b = buf.getContext('2d');
+
+const SAVE_KEY = 'bbadv.save.v1';
+let save = { v: 1, unlocked: 0, best: STAGES.map(() => null), seenIntro: false, lang: 'ko', muted: false, assist: false };
+let S = 3, lang = 'ko', g = null, manual = false;
+let scene = 'title', sceneT = 0, sel = 0, pauseSel = 0, stage = 0;
+
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (d && d.v === 1) {
+      save.unlocked = Math.max(0, Math.min(STAGES.length - 1, d.unlocked | 0));
+      if (Array.isArray(d.best)) save.best = STAGES.map((_, i) => d.best[i] || null);
+      save.seenIntro = !!d.seenIntro; save.lang = d.lang === 'en' ? 'en' : 'ko'; save.muted = !!d.muted; save.assist = !!d.assist;
+    }
+  } catch (e) { /* storage unavailable: play without saving */ }
+}
+function storeSave() {
+  save.lang = lang; save.muted = isMuted();
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* storage unavailable */ }
+}
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  const touch = touchShown();
+  const bar = touch ? 0 : document.getElementById('help').offsetHeight + 8;
+  const aw = window.innerWidth * dpr, ah = Math.max(100, window.innerHeight - bar) * dpr;
+  const fit = Math.min(aw / T.W, ah / T.H);
+  S = Math.max(1, Math.floor(fit));
+  let css = S / dpr; // CSS pixels per game pixel
+  // Small phone screens: a whole-number scale can leave the picture tiny. Draw at the next whole
+  // scale and let the browser fit it to the screen.
+  if (touch && S / fit < 0.86) { S = Math.ceil(fit); css = fit / dpr; }
+  canvas.width = T.W * S; canvas.height = T.H * S;
+  canvas.style.width = (T.W * css) + 'px';
+  canvas.style.height = (T.H * css) + 'px';
+  if (touch) placeBar(canvas.getBoundingClientRect(), window.innerHeight > window.innerWidth);
+}
+
+function setLang(l) {
+  lang = l;
+  document.documentElement.lang = l;
+  helpEl.textContent = Input.device === 'pad' ? STR[l].helpPad : STR[l].help;
+  canvas.setAttribute('aria-label', l === 'ko' ? '별별모험가 게임 화면' : 'Byeolbyeol Adventure game screen');
+  fullBtn.textContent = STR[l].full;
+}
+
+function ui() {
+  const base = STR[lang], dev = Input.device;
+  const gl = base.glyph[dev] || base.glyph.key;
+  let t = base;
+  if (dev === 'pad') t = { ...base, pauseHelp: base.pauseHelpPad };
+  else if (dev === 'touch') t = { ...base, start: base.startTouch, next: base.nextTouch, skip: base.skipTouch, toTitle: base.toTitleTouch, pauseHelp: base.pauseHelpTouch, clickFirst: '' };
+  return {
+    t, device: dev, pauseSel,
+    pauseItems: [...base.pauseMenu, save.assist ? base.assistOn : base.assistOff],
+    hint: (i) => ((g && g.L.stage.hints[lang][i]) || '').replace(/\{(\w)\}/g, (_, k) => gl[k] || k).replace(/^[a-z]/, (c) => c.toUpperCase()),
+    stageName: (i) => STAGES[i].name[lang],
+  };
+}
+
+function drawTexts(texts) {
+  for (const t of texts) {
+    const px = Math.max(11, Math.round(t.size * S / 11) * 11);
+    const o = Math.max(1, Math.round(px / 11));
+    ctx.font = px + 'px Galmuri11, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+    ctx.textAlign = t.align; ctx.textBaseline = 'top';
+    const x = Math.round(t.x * S), y = Math.round(t.y * S);
+    if (!t.plain) {
+      ctx.fillStyle = '#141828';
+      for (const [dx, dy] of [[-o, 0], [o, 0], [0, -o], [0, o], [-o, -o], [o, -o], [-o, o], [o, o]]) ctx.fillText(t.s, x + dx, y + dy);
+    }
+    ctx.fillStyle = t.col;
+    ctx.fillText(t.s, x, y);
+  }
+}
+
+function draw() {
+  let texts;
+  const u = ui();
+  if (scene === 'title') texts = renderTitle(b, sceneT, u, save, sel);
+  else if (scene === 'intro') texts = renderIntro(b, sceneT, u);
+  else if (scene === 'card') texts = renderCard(b, stage, sceneT, u);
+  else if (scene === 'ending') texts = renderEnding(b, sceneT, u, save);
+  else texts = renderGame(b, g, u);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(buf, 0, 0, T.W * S, T.H * S);
+  drawTexts(texts);
+  touchState(g ? g.p.ci : 0, scene === 'play' && !!g && !g.paused && g.state === 'play', lang, isMuted());
+  if (sceneT < 14) { ctx.fillStyle = 'rgba(16,19,31,' + (1 - sceneT / 14).toFixed(2) + ')'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+}
+
+function go(name) { scene = name; sceneT = 0; }
+
+function startStage(i, withCard = true) {
+  stage = i;
+  g = newGame(i, save.assist);
+  pauseSel = 0;
+  if (withCard) { go('card'); playMusic(null); } else { go('play'); playMusic(STAGES[i].music); }
+}
+
+function finishStage() {
+  const prev = save.best[stage];
+  const rec = { stars: g.stars, total: g.starTotal, dol: g.dol, time: g.time };
+  if (!prev || rec.stars > prev.stars || (rec.stars === prev.stars && rec.time < prev.time)) save.best[stage] = { ...rec, dol: rec.dol || (prev && prev.dol) || false };
+  else if (rec.dol) prev.dol = true;
+  if (stage + 1 < STAGES.length) save.unlocked = Math.max(save.unlocked, stage + 1);
+  storeSave();
+  if (stage + 1 < STAGES.length) startStage(stage + 1);
+  else { go('ending'); playMusic('title'); }
+}
+
+let lastDevice = 'key';
+function tick(inp) {
+  const P = inp.pressed;
+  if (Input.device !== lastDevice) { lastDevice = Input.device; showTouch(Input.device === 'touch'); setLang(lang); resize(); }
+  if (P.mute) { setMuted(!isMuted()); storeSave(); }
+  if (P.lang) { setLang(lang === 'ko' ? 'en' : 'ko'); storeSave(); }
+  sceneT++;
+  const ok = P.start || P.jump;
+  switch (scene) {
+    case 'title':
+      playMusic('title');
+      if (P.left && sel > 0) { sel--; sfx('menu'); }
+      if (P.right && sel < STAGES.length - 1) { sel++; sfx('menu'); }
+      if (ok) {
+        initAudio();
+        if (sel > save.unlocked) { sfx('hurt'); break; }
+        sfx('start');
+        if (sel === 0 && !save.seenIntro) go('intro'); else startStage(sel);
+      }
+      break;
+    case 'intro':
+      if ((ok && sceneT > 40) || sceneT > 480) { save.seenIntro = true; storeSave(); startStage(0); }
+      break;
+    case 'card':
+      if (sceneT > 110 || (ok && sceneT > 20)) { go('play'); playMusic(STAGES[stage].music); }
+      break;
+    case 'ending':
+      if (ok && sceneT > 90) { sel = 0; go('title'); }
+      break;
+    default: // play
+      if (g.state === 'clear') {
+        playMusic(null);
+        update(g, inp);
+        if (g.clearT > 70 && ok) finishStage();
+        break;
+      }
+      if (g.paused) {
+        const tch = Input.device === 'touch'; // the touch pad has no up and down: left and right move the cursor
+        if ((P.up || (tch && P.left)) && pauseSel > 0) { pauseSel--; sfx('menu'); }
+        if ((P.down || (tch && P.right)) && pauseSel < 4) { pauseSel++; sfx('menu'); }
+        if (P.pause) g.paused = false;
+        else if (P.jump || (P.start && Input.device !== 'pad')) {
+          if (pauseSel === 4) { save.assist = !save.assist; setAssist(g, save.assist); storeSave(); sfx('cp'); break; }
+          g.paused = false;
+          if (pauseSel === 1) retryFromCheckpoint(g);
+          else if (pauseSel === 2) startStage(stage, false);
+          else if (pauseSel === 3) { sel = stage; go('title'); }
+        }
+        break;
+      }
+      if (P.pause) { g.paused = true; pauseSel = 0; sfx('menu'); break; }
+      if (P.retry) { retryFromCheckpoint(g); break; }
+      update(g, inp);
+      break;
+  }
+}
+
+let acc = 0, last = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  let dt = now - last; last = now;
+  if (dt > 100) dt = 100;
+  acc += dt;
+  let n = 0;
+  while (acc >= T.STEP_MS && n < 5) {
+    acc -= T.STEP_MS; n++;
+    if (!manual) tick(poll());
+  }
+  draw();
+}
+
+function start(saved) {
+  initSprites();
+  STAGES.forEach((st, i) => {
+    const L = buildLevel(i);
+    st.starTotal = L.ents.filter((e) => e.type === 'star').length;
+    st.dolTotal = L.ents.filter((e) => e.type === 'dol').length;
+  });
+  loadSave();
+  setLang(saved && saved.lang ? (saved.lang === 'en' ? 'en' : 'ko') : save.lang);
+  setMuted(saved && typeof saved.muted === 'boolean' ? saved.muted : save.muted);
+  sel = Math.min(save.unlocked, STAGES.length - 1);
+  g = newGame(0, save.assist);
+  if (saved && saved.scene === 'play' && saved.stage >= 0 && saved.stage < STAGES.length && saved.cp) {
+    startStage(saved.stage, false);
+    g.cp = { x: saved.cp.x, y: saved.cp.y }; g.safe = { x: saved.cp.x, y: saved.cp.y };
+    g.p.x = saved.cp.x; g.p.y = saved.cp.y;
+    if (saved.ci >= 0 && saved.ci < 3) g.p.ci = saved.ci;
+    g.cam.x = Math.max(0, Math.min(g.L.w * T.TILE - T.W, g.p.x - T.W / 2));
+  }
+  const toggleFull = () => {
+    try {
+      const el = document.getElementById('wrap');
+      const cur = document.fullscreenElement || document.webkitFullscreenElement;
+      const r = cur ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+      if (r && r.then) r.then(() => { try { if (!cur && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* not supported */ } }).catch(() => {});
+    } catch (e) { /* refused by the frame */ }
+  };
+  initTouch({ onFull: toggleFull });
+  // a phone or tablet without a mouse starts with the on-screen buttons; a key or gamepad press hides them
+  let coarse = false;
+  try { coarse = window.matchMedia('(hover: none) and (pointer: coarse)').matches; } catch (e) { /* old browser */ }
+  if (coarse) { Input.device = 'touch'; lastDevice = 'touch'; showTouch(true); setLang(lang); }
+  canvas.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && Input.device !== 'touch') Input.device = 'touch'; });
+  resize();
+  addEventListener('resize', resize);
+  addEventListener('orientationchange', () => setTimeout(resize, 250));
+  Input.onFirstGesture = initAudio;
+  addEventListener('blur', () => { if (scene === 'play' && g && g.state === 'play' && !manual) { g.paused = true; pauseSel = 0; } });
+  fullBtn.addEventListener('click', () => { toggleFull(); fullBtn.blur(); });
+  try { if (document.fonts && document.fonts.load) document.fonts.load('11px Galmuri11').catch(() => {}); } catch (e) { /* no font API */ }
+  last = performance.now();
+  requestAnimationFrame(frame);
+}
+
+// test hooks (replay bot, unit tests)
+window.__game = {
+  T, Input, STAGES,
+  get g() { return g; },
+  get scene() { return scene; },
+  get save() { return save; },
+  setManual(m) { manual = m; },
+  tick, draw,
+  startStage(i) { startStage(i, false); return g; },
+  go,
+};
+
+// keep light state across a republish of the page
+const hot = window.claude && window.claude.hot;
+try {
+  if (hot && hot.snapshot) hot.snapshot(() => ({ lang, muted: isMuted(), scene: scene === 'play' ? 'play' : 'title', stage, cp: g ? g.cp : null, ci: g ? g.p.ci : 0 }));
+} catch (e) { /* no hot state */ }
+if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
