@@ -1,15 +1,19 @@
-// On-screen buttons for phones and tablets. They feed the same input names as the keyboard,
-// so the game rules are identical on every device.
-//   left side : a slide pad (left / right) and three face buttons (pick a friend directly)
-//   right side: A = jump, B = ability
-//   corner    : pause, sound, language, fullscreen
-import { Input, setTouch, pulse, clearTouch } from './input.js';
-import { SPR } from './sprites.js';
-import { T } from './tuning.js';
+// On-screen buttons for phones and tablets. They feed the same input names as the keyboard.
+//   left  : a slide pad (left / right) - the left thumb never has to leave it
+//   right : A = jump, and one button per friend (곰비, 타이, 루나)
+//           friend button: already that friend -> ability; on the ground -> swap;
+//                          in the air -> swap + signature move in one press (rule lives in game.js)
+//   corner: pause, sound, language, fullscreen
+import { Input, setTouch, pulse, clearTouch } from './input.js?v=a17fdd08';
+import { SPR } from './sprites.js?v=a17fdd08';
+import { T } from './tuning.js?v=a17fdd08';
 
 let root = null, pad = null, bar = null, padId = null, onFull = null;
-const faces = [];
-let activeCi = -1, faceOn = null;
+const friends = [], labels = [];
+let activeCi = -2, menuOn = null, lastLang = '';
+// label = what one press does now. 루나's own button is her tail spin; from another friend it is swap + jump.
+const MOVES = { ko: ['쿵', '돌진', '점프'], en: ['Pound', 'Dash', 'Jump'] };
+const LUNA_OWN = { ko: '회전', en: 'Spin' };
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -49,28 +53,28 @@ export function initTouch(opts) {
   root = el('div'); root.id = 'touch'; root.hidden = true;
 
   const left = el('div', 'tc-left');
-  const row = el('div', 'tc-faces');
-  T.chars.forEach((c, i) => {
-    const b = el('button', 'tc-face');
-    const cv = document.createElement('canvas');
-    const head = SPR.chars[c.id].head.c;
-    cv.width = head.width; cv.height = head.height;
-    cv.getContext('2d').drawImage(head, 0, 0);
-    b.appendChild(cv);
-    tap(b, () => pulse('c' + (i + 1)));
-    faces.push(b); row.appendChild(b);
-  });
   pad = el('div', 'tc-pad');
   pad.appendChild(el('span', 'tc-l', '◀')); pad.appendChild(el('span', 'tc-r', '▶'));
   pad.addEventListener('pointerdown', (e) => { e.preventDefault(); padId = e.pointerId; try { pad.setPointerCapture(e.pointerId); } catch (x) { /* older browsers */ } pad.dataset.dir = ''; padSet(e); });
   pad.addEventListener('pointermove', (e) => { if (e.pointerId === padId) padSet(e); });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(ev, padEnd);
-  left.appendChild(row); left.appendChild(pad);
+  left.appendChild(pad);
 
   const right = el('div', 'tc-right');
-  const bB = el('button', 'tc-btn tc-b', 'B'), bA = el('button', 'tc-btn tc-a', 'A');
-  hold(bB, 'act'); hold(bA, 'jump');
-  right.appendChild(bB); right.appendChild(bA);
+  T.chars.forEach((c, i) => {
+    const b = el('button', 'tc-friend tc-f' + (i + 1));
+    const cv = document.createElement('canvas');
+    const head = SPR.chars[c.id].head.c;
+    cv.width = head.width; cv.height = head.height;
+    cv.getContext('2d').drawImage(head, 0, 0);
+    const lb = el('span', 'tc-move', '');
+    b.appendChild(cv); b.appendChild(lb);
+    hold(b, 'f' + (i + 1));
+    friends.push(b); labels.push(lb); right.appendChild(b);
+  });
+  const bA = el('button', 'tc-btn tc-a', 'A');
+  hold(bA, 'jump');
+  right.appendChild(bA);
 
   bar = el('div', 'tc-bar');
   const mk = (cls, text, fn, label) => { const b = el('button', 'tc-mini ' + cls, text); b.setAttribute('aria-label', label); tap(b, fn); bar.appendChild(b); return b; };
@@ -95,30 +99,32 @@ export function showTouch(on) {
 }
 export function touchShown() { return !!root && !root.hidden; }
 
-// Layout follows the free space around the picture:
-//   wide phone held sideways: face buttons stack in the left margin, small buttons in the right margin
-//   no side margin (tablet) : small buttons sit under the hearts
-//   upright phone           : everything sits under the picture
+// Space the picture needs to leave free for the thumbs (CSS pixels).
+export const TOUCH_SPACE = { right: 196, left: 58 };
+
+// Small corner buttons: in the left margin when there is one, under the hearts on a tablet,
+// under the picture on an upright phone.
 export function placeBar(canvasRect, portrait) {
   if (!bar) return;
   const m = canvasRect.left;
-  const side = !portrait && m >= 56;
-  root.classList.toggle('side', side);
+  const side = !portrait && m >= 46;
   bar.classList.toggle('tc-row', !side);
   bar.style.left = bar.style.right = bar.style.top = '';
   if (portrait) { bar.style.left = '6px'; bar.style.top = Math.round(canvasRect.bottom + 6) + 'px'; }
-  else if (side) { bar.style.right = Math.round(Math.max(6, (m - 38) / 2)) + 'px'; bar.style.top = Math.round(canvasRect.top + canvasRect.height * 0.22) + 'px'; }
+  else if (side) { bar.style.left = Math.round(Math.max(4, (m - 38) / 2)) + 'px'; bar.style.top = '6px'; }
   else { bar.style.left = Math.round(m + 6) + 'px'; bar.style.top = Math.round(canvasRect.top + canvasRect.height * 0.1) + 'px'; }
 }
 
 export function touchState(ci, playing, lang, muted) {
   if (!root || root.hidden) return;
   const show = playing ? ci : -1;
-  if (show !== activeCi) { activeCi = show; faces.forEach((b, i) => b.classList.toggle('cur', i === show)); }
-  if (faceOn !== playing) { faceOn = playing; root.classList.toggle('menu', !playing); }
-  const lb = bar.querySelector('.tc-lang'), mb = bar.querySelector('.tc-mute');
-  const lt = lang === 'ko' ? 'EN' : '한';
-  if (lb.textContent !== lt) lb.textContent = lt;
-  mb.classList.toggle('off', !!muted);
+  if (show !== activeCi || lang !== lastLang) {
+    activeCi = show;
+    friends.forEach((b, i) => b.classList.toggle('cur', i === show));
+    labels.forEach((lb, i) => { lb.textContent = i === 2 && show === 2 ? (LUNA_OWN[lang] || LUNA_OWN.ko) : (MOVES[lang] || MOVES.ko)[i]; });
+  }
+  if (menuOn !== !playing) { menuOn = !playing; root.classList.toggle('menu', !playing); }
+  if (lang !== lastLang) { lastLang = lang; bar.querySelector('.tc-lang').textContent = lang === 'ko' ? 'EN' : '한'; }
+  bar.querySelector('.tc-mute').classList.toggle('off', !!muted);
 }
 export { Input };

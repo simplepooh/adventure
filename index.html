@@ -30,26 +30,26 @@ body.touch #game { touch-action: none; }
 #touch { position: absolute; inset: 0; pointer-events: none; font-family: 'Galmuri11', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; }
 #touch[hidden] { display: none; }
 #touch button, .tc-pad { pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
-.tc-left { position: absolute; left: max(10px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
-.tc-pad { width: 136px; height: 68px; border-radius: 16px; background: rgba(20,24,40,0.42); border: 2px solid rgba(255,255,255,0.55); display: flex; }
+.tc-left { position: absolute; left: max(10px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); }
+.tc-pad { width: 140px; height: 72px; border-radius: 16px; background: rgba(20,24,40,0.42); border: 2px solid rgba(255,255,255,0.55); display: flex; }
 .tc-pad span { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 26px; color: rgba(255,255,255,0.85); pointer-events: none; }
 .tc-pad span.tc-l { border-right: 2px solid rgba(255,255,255,0.3); border-radius: 14px 0 0 14px; }
 .tc-pad span.tc-r { border-radius: 0 14px 14px 0; }
 .tc-pad[data-dir="l"] .tc-l, .tc-pad[data-dir="r"] .tc-r { background: rgba(255,227,122,0.55); color: #141828; }
-.tc-faces { display: flex; gap: 6px; }
-.tc-face { width: 46px; height: 40px; padding: 0; border-radius: 10px; background: rgba(20,24,40,0.42); border: 2px solid rgba(255,255,255,0.45); display: flex; align-items: center; justify-content: center; opacity: 0.8; }
-.tc-face canvas { width: 36px; height: 26px; image-rendering: pixelated; image-rendering: crisp-edges; pointer-events: none; }
-.tc-face.cur { background: rgba(255,227,122,0.8); border-color: #ffffff; opacity: 1; }
-.tc-face.on { background: rgba(255,255,255,0.6); }
-#touch.menu .tc-faces { visibility: hidden; }
-#touch.side .tc-faces { flex-direction: column; }
-#touch.side .tc-face { width: 50px; height: 36px; }
-#touch.side .tc-face canvas { width: 32px; height: 23px; }
-.tc-right { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); width: 156px; height: 124px; }
+/* right thumb: A in the corner, the three friends on an arc around it */
+.tc-right { position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); width: 186px; height: 186px; }
 .tc-btn { position: absolute; border-radius: 50%; font: inherit; font-size: 22px; color: rgba(255,255,255,0.9); background: rgba(20,24,40,0.42); border: 2px solid rgba(255,255,255,0.55); padding: 0; }
-.tc-a { width: 76px; height: 76px; right: 0; bottom: 0; border-color: rgba(255,227,122,0.9); }
-.tc-b { width: 64px; height: 64px; right: 86px; bottom: 40px; }
+.tc-a { width: 78px; height: 78px; right: 0; bottom: 0; border-color: rgba(255,227,122,0.9); }
 .tc-btn.on { background: rgba(255,227,122,0.6); color: #141828; }
+.tc-friend { position: absolute; width: 60px; height: 60px; padding: 0; border-radius: 50%; background: rgba(20,24,40,0.42); border: 2px solid rgba(255,255,255,0.5); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font: inherit; color: rgba(255,255,255,0.92); }
+.tc-friend canvas { width: 36px; height: 26px; image-rendering: pixelated; image-rendering: crisp-edges; pointer-events: none; }
+.tc-move { font-size: 10px; line-height: 1; pointer-events: none; }
+.tc-f2 { right: 100px; bottom: 8px; }   /* 타이: left of A */
+.tc-f3 { right: 74px; bottom: 76px; }   /* 루나: up-left */
+.tc-f1 { right: 6px; bottom: 102px; }   /* 곰비: above A */
+.tc-friend.cur { background: rgba(255,227,122,0.85); border-color: #ffffff; color: #141828; }
+.tc-friend.on { background: rgba(255,255,255,0.7); color: #141828; }
+#touch.menu .tc-friend { visibility: hidden; }
 .tc-bar { position: absolute; display: flex; flex-direction: column; gap: 6px; }
 .tc-bar.tc-row { flex-direction: row; }
 .tc-mini { width: 38px; height: 34px; padding: 0; border-radius: 8px; font: inherit; font-size: 13px; color: rgba(255,255,255,0.9); background: rgba(20,24,40,0.42); border: 1px solid rgba(255,255,255,0.45); opacity: 0.85; }
@@ -66,6 +66,6 @@ body.touch #game { touch-action: none; }
   <canvas id="game" width="384" height="216" tabindex="0" role="img" aria-label="별별모험가 게임 화면"></canvas>
   <div id="help"><span id="help-text"></span><button id="full" type="button">전체 화면</button></div>
 </div>
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/main.js?v=a17fdd08"></script>
 </body>
 </html>

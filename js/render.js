@@ -1,8 +1,8 @@
 // Draws into the 384x216 buffer. Text is returned as a list and drawn by main.js
 // at full resolution, so Korean stays sharp.
-import { T } from './tuning.js';
-import { SPR, drawChar, poseOf } from './sprites.js';
-import { STAGES } from './levels.js';
+import { T } from './tuning.js?v=a17fdd08';
+import { SPR, drawChar, poseOf } from './sprites.js?v=a17fdd08';
+import { STAGES } from './levels.js?v=a17fdd08';
 
 const TS = T.TILE;
 const PHASE_COL = ['#f08a24', '#8a5fd0', '#f6c21c'];

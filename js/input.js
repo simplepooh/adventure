@@ -10,7 +10,8 @@ const KEYMAP = {
   Enter: ['start'], KeyP: ['pause'], Escape: ['pause'],
   KeyM: ['mute'], KeyL: ['lang'], KeyR: ['retry'],
 };
-export const NAMES = ['left', 'right', 'up', 'down', 'jump', 'act', 'swap', 'swapPrev', 'c1', 'c2', 'c3', 'start', 'pause', 'mute', 'lang', 'retry'];
+// f1 f2 f3 are the on-screen friend buttons (곰비, 타이, 루나): swap, and in the air swap + signature move.
+export const NAMES = ['left', 'right', 'up', 'down', 'jump', 'act', 'swap', 'swapPrev', 'c1', 'c2', 'c3', 'f1', 'f2', 'f3', 'start', 'pause', 'mute', 'lang', 'retry'];
 
 const keys = {};
 const touch = {}; // on-screen buttons held down

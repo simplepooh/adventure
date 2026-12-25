@@ -1,11 +1,11 @@
-import { T } from './tuning.js';
-import { Input, poll } from './input.js';
-import { initTouch, showTouch, touchShown, placeBar, touchState } from './touch.js';
-import { initAudio, sfx, setMuted, isMuted, playMusic } from './audio.js';
-import { initSprites } from './sprites.js';
-import { newGame, update, retryFromCheckpoint, setAssist } from './game.js';
-import { renderGame, renderTitle, renderCard, renderIntro, renderEnding } from './render.js';
-import { STAGES, buildLevel } from './levels.js';
+import { T } from './tuning.js?v=a17fdd08';
+import { Input, poll } from './input.js?v=a17fdd08';
+import { initTouch, showTouch, touchShown, placeBar, touchState, TOUCH_SPACE } from './touch.js?v=a17fdd08';
+import { initAudio, sfx, setMuted, isMuted, playMusic } from './audio.js?v=a17fdd08';
+import { initSprites } from './sprites.js?v=a17fdd08';
+import { newGame, update, retryFromCheckpoint, setAssist } from './game.js?v=a17fdd08';
+import { renderGame, renderTitle, renderCard, renderIntro, renderEnding } from './render.js?v=a17fdd08';
+import { STAGES, buildLevel } from './levels.js?v=a17fdd08';
 
 // All visible text is data (plan T3), Korean and English (D6).
 const STR = {
@@ -14,7 +14,7 @@ const STR = {
     start: '← → 스테이지 선택   Z 또는 Enter 시작', startPad: '십자키로 선택   A 버튼 시작',
     locked: '잠김', done: '클리어', fresh: '도전!',
     names: ['곰비', '타이', '루나'], abil: ['쿵! 내려찍기 · 밀기', '돌진', '2단 점프 · 활공'],
-    glyph: { key: { M: '← →', J: 'Z', A: 'X', S: 'C', T: '숫자 2', R: 'R' }, pad: { M: '십자키', J: 'A', A: 'X', S: 'RB', T: 'LB', R: 'Back' }, touch: { M: '◀ ▶', J: 'A', A: 'B', S: '얼굴 버튼으로', T: '얼굴 버튼으로', R: 'II 메뉴' } },
+    glyph: { key: { M: '← →', J: 'Z', A: 'X', S: 'C', T: '숫자 2', R: 'R' }, pad: { M: '십자키', J: 'A', A: 'X', S: 'RB', T: 'LB', R: 'Back' }, touch: { M: '◀ ▶', J: 'A', A: '친구 버튼', S: '친구 버튼으로', T: '친구 버튼으로', R: 'II 메뉴' } },
     startTouch: '◀ ▶ 스테이지 선택   A 버튼 시작', nextTouch: 'A 버튼: 다음으로', skipTouch: 'A: 넘기기', toTitleTouch: 'A 버튼: 처음 화면으로', pauseHelpTouch: '◀ ▶ 선택   A 결정   II 닫기',
     clear: '스테이지 클리어!', stars: '별조각', dol: '돌도리', time: '시간', retries: '다시 도전',
     next: 'Z 또는 Enter: 다음으로', nextPad: 'A 버튼: 다음으로',
@@ -39,7 +39,7 @@ const STR = {
     start: '← → choose a stage   Z or Enter to start', startPad: 'D-pad to choose   A to start',
     locked: 'Locked', done: 'Clear', fresh: 'Go!',
     names: ['Gombi', 'Tai', 'Luna'], abil: ['Ground pound · push', 'Dash', 'Double jump · glide'],
-    glyph: { key: { M: '← →', J: 'Z', A: 'X', S: 'C', T: 'key 2', R: 'R' }, pad: { M: 'D-pad', J: 'A', A: 'X', S: 'RB', T: 'LB', R: 'Back' }, touch: { M: '◀ ▶', J: 'A', A: 'B', S: 'a face button', T: 'the face button', R: 'The II menu' } },
+    glyph: { key: { M: '← →', J: 'Z', A: 'X', S: 'C', T: 'key 2', R: 'R' }, pad: { M: 'D-pad', J: 'A', A: 'X', S: 'RB', T: 'LB', R: 'Back' }, touch: { M: '◀ ▶', J: 'A', A: 'the friend button', S: 'a friend button', T: 'the friend button', R: 'The II menu' } },
     startTouch: '◀ ▶ choose a stage   A to start', nextTouch: 'A: continue', skipTouch: 'A: skip', toTitleTouch: 'A: back to the title', pauseHelpTouch: '◀ ▶ choose   A select   II close',
     clear: 'Stage clear!', stars: 'Star pieces', dol: 'Doldori', time: 'Time', retries: 'Retries',
     next: 'Z or Enter: continue', nextPad: 'A: continue',
@@ -94,18 +94,35 @@ function storeSave() {
 function resize() {
   const dpr = window.devicePixelRatio || 1;
   const touch = touchShown();
+  const vw = window.innerWidth, vh = window.innerHeight;
   const bar = touch ? 0 : document.getElementById('help').offsetHeight + 8;
-  const aw = window.innerWidth * dpr, ah = Math.max(100, window.innerHeight - bar) * dpr;
-  const fit = Math.min(aw / T.W, ah / T.H);
-  S = Math.max(1, Math.floor(fit));
-  let css = S / dpr; // CSS pixels per game pixel
-  // Small phone screens: a whole-number scale can leave the picture tiny. Draw at the next whole
-  // scale and let the browser fit it to the screen.
-  if (touch && S / fit < 0.86) { S = Math.ceil(fit); css = fit / dpr; }
+  const fit = Math.min(vw / T.W, Math.max(100, vh - bar) / T.H); // CSS pixels per game pixel that fills the screen
+  let css = fit, dx = 0, dy = 0;
+  if (!touch) {
+    S = Math.max(1, Math.floor(fit * dpr)); css = S / dpr; // whole-number scale: crisp pixels on a monitor
+  } else {
+    const whole = Math.floor(fit * dpr) / dpr;
+    if (whole / fit >= 0.86) css = whole;
+    if (vw > vh && 4 + T.H * css <= vh - 150) {
+      dy = -Math.max(0, (vh - T.H * css) / 2 - 4); // tablet: the picture sits at the top, the thumbs are below it
+    } else if (vw > vh) {
+      // Held sideways: keep the picture clear of the right thumb (the way ahead is on the right).
+      // The picture may shrink by up to 15 % for that, and it moves towards the left.
+      const need = TOUCH_SPACE.right + TOUCH_SPACE.left;
+      const room = (vw - need) / T.W;
+      if (room < css) css = Math.max(room, css * 0.85);
+      const free = vw - T.W * css;
+      const leftM = Math.max(0, Math.min(TOUCH_SPACE.left, free - TOUCH_SPACE.right, free));
+      dx = leftM - free / 2;
+      dy = -Math.max(0, (vh - T.H * css) / 2 - 4); // sit at the top: the thumbs are at the bottom
+    }
+    S = Math.max(1, Math.ceil(css * dpr - 0.001));
+  }
   canvas.width = T.W * S; canvas.height = T.H * S;
   canvas.style.width = (T.W * css) + 'px';
   canvas.style.height = (T.H * css) + 'px';
-  if (touch) placeBar(canvas.getBoundingClientRect(), window.innerHeight > window.innerWidth);
+  canvas.style.transform = dx || dy ? 'translate(' + Math.round(dx) + 'px,' + Math.round(dy) + 'px)' : '';
+  if (touch) placeBar(canvas.getBoundingClientRect(), vh > vw);
 }
 
 function setLang(l) {
@@ -125,7 +142,7 @@ function ui() {
   return {
     t, device: dev, pauseSel,
     pauseItems: [...base.pauseMenu, save.assist ? base.assistOn : base.assistOff],
-    hint: (i) => ((g && g.L.stage.hints[lang][i]) || '').replace(/\{(\w)\}/g, (_, k) => gl[k] || k).replace(/^[a-z]/, (c) => c.toUpperCase()),
+    hint: (i) => ((g && ((dev === 'touch' && g.L.stage.hintsTouch && g.L.stage.hintsTouch[lang][i]) || g.L.stage.hints[lang][i])) || '').replace(/\{(\w)\}/g, (_, k) => gl[k] || k).replace(/^[a-z]/, (c) => c.toUpperCase()),
     stageName: (i) => STAGES[i].name[lang],
   };
 }

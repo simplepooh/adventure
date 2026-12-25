@@ -34,6 +34,11 @@ export const STAGES = [
       ko: ['{M} 이동, {J} 점프.\n길게 누르면 더 높이 뛴다.', '{S} 친구 교대!\n금 간 벽은 타이의 {A} 돌진으로 부순다.', '높은 절벽은 루나 차례.\n{J} 두 번, 길게 누르면 활공.', '금 간 바닥은 곰비 차례.\n{A} 내려찍기로 부순다.'],
       en: ['{M} to move, {J} to jump.\nHold longer to jump higher.', '{S} swaps friends!\nTai\'s {A} dash breaks cracked walls.', 'High cliffs are Luna\'s job.\nPress {J} twice; hold to glide.', 'Cracked floors are Gombi\'s job.\nBreak them with {A}.'],
     },
+    // wording for the on-screen friend buttons (index = hint number; missing = same text as above)
+    hintsTouch: {
+      ko: { 1: '친구 버튼을 누르면 그 친구로 교대!\n금 간 벽은 타이 버튼을 한 번 더 눌러 돌진으로 부순다.', 3: '금 간 바닥은 곰비 차례.\n곰비 버튼을 한 번 더 눌러 내려찍기!' },
+      en: { 1: 'Tap a friend button to swap!\nTap Tai once more to dash through cracked walls.', 3: 'Cracked floors are Gombi\'s job.\nTap Gombi once more to pound!' },
+    },
     build(b) {
       b.fill(0, 51, 11, 12, '#');
       b.E('sign', 4, 10, { hint: 0 });
@@ -94,6 +99,10 @@ export const STAGES = [
       ko: ['움직이는 발판은 타이밍!\n떨어져도 가까운 땅에서 다시 시작한다.', '빨간 버튼은 곰비의 {A} 내려찍기로 누른다.\n멈춰 있던 발판이 움직인다.', '아주 넓은 틈: 루나로 활공하다가\n공중에서 {T} 타이로 교대, {A} 돌진!'],
       en: ['Time your jump onto moving platforms!\nIf you fall, you restart on the nearest ground.', 'Press the red button with Gombi\'s {A} pound.\nThe sleeping platform starts to move.', 'A very wide gap: glide as Luna, then swap\nto Tai in mid-air with {T} and dash with {A}!'],
     },
+    hintsTouch: {
+      ko: { 1: '빨간 버튼은 곰비의 내려찍기로 누른다 (곰비 버튼 한 번 더).\n멈춰 있던 발판이 움직인다.', 2: '아주 넓은 틈: 루나로 활공하다가 공중에서 타이 버튼!\n교대와 돌진이 한 번에 나간다.' },
+      en: { 1: 'Press the red button with Gombi\'s pound (tap Gombi once more).\nThe sleeping platform starts to move.', 2: 'A very wide gap: glide as Luna, then tap Tai in mid-air!\nThe swap and the dash happen at once.' },
+    },
     build(b) {
       b.fill(0, 13, 11, 12, '#');
       b.E('sign', 4, 10, { hint: 0 });
@@ -143,6 +152,10 @@ export const STAGES = [
     hints: {
       ko: ['상자는 곰비만 밀 수 있다. 상자를 딛고 루나로 뛰어오르자.\n막히면 {R}: 체크포인트부터 다시.', '상자를 무거운 발판 위로 밀면 문이 열린다.', '곰비가 버튼을 쿵! 문이 닫히기 전에\n{S} 타이로 교대해 돌진으로 달려라.', '타이로 뛰어 돌진한 뒤,\n공중에서 {S} 루나로 교대해 한 번 더 점프!'],
       en: ['Only Gombi can push crates. Climb the crate, then jump as Luna.\nStuck? {R} restarts from the checkpoint.', 'Push the crate onto the heavy plate to open the door.', 'Pound the button as Gombi, then swap to Tai\nwith {S} and dash before the door closes.', 'Jump and dash as Tai, then swap to Luna\nin mid-air with {S} and jump once more!'],
+    },
+    hintsTouch: {
+      ko: { 2: '곰비가 버튼을 쿵! 문이 닫히기 전에\n타이 버튼을 두 번 눌러 교대하고 돌진!', 3: '타이로 뛰어 돌진한 뒤, 공중에서 루나 버튼!\n교대와 점프가 한 번에 나간다.' },
+      en: { 2: 'Pound the button as Gombi, then tap Tai twice:\nswap and dash before the door closes.', 3: 'Jump and dash as Tai, then tap Luna in mid-air!\nThe swap and the jump happen at once.' },
     },
     build(b) {
       b.fill(0, 111, 0, 1, '#');

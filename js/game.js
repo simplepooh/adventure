@@ -1,7 +1,7 @@
 // Deterministic fixed-step simulation (plan T1): update(g, input) only.
-import { T } from './tuning.js';
-import { buildLevel } from './levels.js';
-import { sfx } from './audio.js';
+import { T } from './tuning.js?v=a17fdd08';
+import { buildLevel } from './levels.js?v=a17fdd08';
+import { sfx } from './audio.js?v=a17fdd08';
 
 const EPS = 0.001;
 const TS = T.TILE;
@@ -28,7 +28,7 @@ export function newGame(stage = 0, assist = false) {
     x: L.start.x, y: L.start.y, vx: 0, vy: 0, face: 1, ci: 0,
     onGround: false, coyote: 0, jbuf: 0, usedAir: false, airDash: 1,
     dashT: 0, dashCd: 0, pound: 0, spinT: 0, gliding: false, pushing: false, ride: null,
-    inv: 0, hurtT: 0, hp: g.maxHp, swapT: 0, landT: 0, runDist: 0, noCut: false, deadT: 0, hangT: 0, hangUsed: false,
+    inv: 0, hurtT: 0, hp: g.maxHp, swapT: 0, landT: 0, runDist: 0, noCut: false, deadT: 0, hangT: 0, hangUsed: false, fJump: 0,
   };
   for (const e of L.ents) {
     if (e.type === 'robot') { e.dir = -1; e.offT = 0; }
@@ -359,6 +359,25 @@ function playerUpdate(g, inp) {
   else if (inp.pressed.c1) swapTo(g, 0);
   else if (inp.pressed.c2) swapTo(g, 1);
   else if (inp.pressed.c3) swapTo(g, 2);
+  // Friend buttons (touch): one button per friend.
+  //   already that friend  -> ability
+  //   on the ground        -> swap only
+  //   in the air           -> swap and the friend's signature move at once (타이 dash, 루나 jump, 곰비 pound)
+  let actNow = inp.pressed.act;
+  const fb = inp.pressed.f1 ? 0 : inp.pressed.f2 ? 1 : inp.pressed.f3 ? 2 : -1;
+  if (fb >= 0 && p.deadT <= 0) {
+    if (fb === p.ci) actNow = true;
+    else {
+      const air = !p.onGround;
+      swapTo(g, fb);
+      if (air && p.ci === fb) {
+        if (fb === 2) { p.jbuf = T.JBUF + 1; p.fJump = 2; } // 2 = jump requested, 1 = button still held after the jump
+        else actNow = true;
+      }
+    }
+  }
+  if (p.fJump && !inp['f' + (p.ci + 1)]) p.fJump = 0; // friend button released
+  const jumpHeld = inp.jump || p.fJump > 0;
   const C = T.chars[p.ci];
 
   if (p.swapT > 0) p.swapT--;
@@ -368,7 +387,7 @@ function playerUpdate(g, inp) {
   if (p.spinT > 0) p.spinT--;
 
   if (p.hangT > 0) { p.hangT--; if (p.hangT % 6 === 0) burst(g, p.x, p.y - 2, 2, ['#ffffff', '#ffe37a'], 0.8, 10, 0); }
-  if (inp.pressed.act) { p.hangT = 0; startAbility(g); }
+  if (actNow) { p.hangT = 0; startAbility(g); }
 
   const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
   if (p.dashT > 0) {
@@ -389,24 +408,25 @@ function playerUpdate(g, inp) {
   }
 
   if (inp.pressed.jump) p.jbuf = T.JBUF; else if (p.jbuf > 0) p.jbuf--;
-  if (p.onGround) { p.coyote = T.COYOTE; p.usedAir = false; p.airDash = 1; p.hangUsed = false; p.hangT = 0; }
+  if (p.onGround) { p.coyote = T.COYOTE; p.usedAir = false; p.airDash = 1; p.hangUsed = false; p.hangT = 0; if (p.fJump === 1) p.fJump = 0; }
   else if (p.coyote > 0) p.coyote--;
   if (p.jbuf > 0 && !p.pound && p.dashT <= 0 && p.hurtT <= 0) {
     if (p.coyote > 0) {
-      p.vy = -C.jump; p.jbuf = 0; p.coyote = 0; p.onGround = false; p.noCut = false; p.ride = null;
+      p.vy = -C.jump; p.jbuf = 0; p.coyote = 0; p.onGround = false; p.noCut = p.fJump === 2; p.ride = null;
       dust(g, p.x, p.y, 3); sfx('jump');
     } else if (C.jump2 && !p.usedAir) {
-      p.vy = -C.jump2; p.usedAir = true; p.jbuf = 0; p.noCut = false; p.hangT = 0;
+      p.vy = -C.jump2; p.usedAir = true; p.jbuf = 0; p.noCut = p.fJump === 2; p.hangT = 0; // a friend-button jump is always full height
       burst(g, p.x, p.y, 6, ['#ffffff', '#d9c8ff'], 1.2, 12, 0); sfx('jump2');
     }
   }
-  if (!inp.jump && !p.noCut && p.vy < -T.JUMP_CUT) p.vy = -T.JUMP_CUT;
+  if (p.fJump === 2) p.fJump = 1;
+  if (!jumpHeld && !p.noCut && p.vy < -T.JUMP_CUT) p.vy = -T.JUMP_CUT;
 
   p.gliding = false;
   if (p.dashT <= 0) {
     p.vy += T.GRAV;
     let cap = T.MAXFALL;
-    if (C.glide && inp.jump && p.vy > 0 && !p.onGround && !p.pound) { cap = C.glide; p.gliding = true; }
+    if (C.glide && jumpHeld && p.vy > 0 && !p.onGround && !p.pound) { cap = C.glide; p.gliding = true; }
     if (p.pound === 2) cap = T.POUND_V;
     else if (p.hangT > 0 && !p.pound) cap = Math.min(cap, T.HANG_FALL);
     if (p.vy > cap) p.vy = cap;
