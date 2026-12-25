@@ -1,5 +1,5 @@
 // Extra art for this game: robots in map colours, items, gadgets, icons, ground and props. All drawn in code.
-import { SPR, initSprites } from './sprites.js?v=3f026044';
+import { SPR, initSprites } from './sprites.js?v=0627bf66';
 export const ART = { en: [], items: {}, icon: {}, ground: [], props: [], dig: {} };
 function cv(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 const P = { o: '#1f2433', w: '#ffffff', y: '#ffd84a', Y: '#f0a020', r: '#ff5a5a', R: '#d0344e', g: '#9aa3b2', h: '#6b7385', k: '#3a4050', G: '#4fc24a', L: '#2f8a3a', b: '#4a8fe8', B: '#2f5fb8', c: '#8fe6ff', C: '#4fa6c9', p: '#a678ec', q: '#6f47b3', n: '#2c3a2c', t: '#d9a066', d: '#6b3f1f', e: '#1c1c28', s: '#ffe9b0', m: '#ff9ab8' };
@@ -13,6 +13,7 @@ const MINI = (a) => ['....rr....', '..oooooo..', '.oggggggo.', a ? 'ogwegwegoo' 
 const DRONE = (a) => [a ? '..hhhhhhhhhhhh..' : '.....hhhhhh.....', '.......oo.......', '....oooooooo....', '...oggggggggo...', '..oggwwggwwggo..', '..oggweggweggo..', '..oggggggggggo..', '...ohhhhhhhho...', '....oooooooo....', '.......rr.......'];
 const SHOOT = (a) => ['......oooo......', '.....ohrrho.....', '.....oorroo.....', '...oooooooooo...', '..oggggggggggo..', '.oggwwwggwwwggo.', a ? '.oggwewggwewggo.' : '.oggewwggewwggo.', '.oggggggggggggo.', '.ohhhhhhhhhhhho.', '..oooooooooooo..', a ? '..okko....okko..' : '..okoo....okoo..', '...oo......oo...'];
 const SPLIT = (a) => ['....rr....rr....', '....oo....oo....', '..ooooooooooooo.', '.ogggggoggggggo.', '.ogwwggogwwgggo.', a ? '.ogweggogwegggo.' : '.ogewggogewgggo.', '.ogggggoggggggo.', '.oyyyyyoyyyyyyo.', '.ohhhhhohhhhhho.', '..ooooooooooooo.', a ? '..okko....okko..' : '..okoo....okoo..', '...oo......oo...'];
+const BOMBER = (a) => ['.........' + (a ? 'yy' : 'rr') + '.....', '........ow......', '.......oo.......', '....oooooooo....', '...okkkkkkkko...', '..okwkkkkkkkko..', '..okkwwkkwwkko..', '..okkwrkkwrkko..', '..okkkkkkkkkko..', '..orrrrrrrrrro..', '...okkkkkkkko...', '....oooooooo....', a ? '...oo.....oo....' : '....oo...oo.....'];
 function big(pal, a, crown) { // heavy and elite robots
   const c = cv(30, 28), x = c.getContext('2d'), r = (k, i, j, w, h) => { x.fillStyle = pal[k] || k; x.fillRect(i, j, w, h); };
   r('o', 3, 6, 24, 18); r('o', 1, 9, 28, 12); r('g', 4, 7, 22, 16); r('g', 2, 10, 26, 10); r('H', 5, 7, 20, 2); r('h', 2, 17, 26, 3);
@@ -24,6 +25,7 @@ function big(pal, a, crown) { // heavy and elite robots
 const PALS = [
   { g: '#a9b2c1', h: '#727b8e', H: '#d3dae6' }, { g: '#86b4e6', h: '#4f7cb4', H: '#c4e0fb' }, { g: '#e0a06a', h: '#a9683c', H: '#f7cda0' },
   { g: '#8fa8dc', h: '#5a70a8', H: '#c4d4f7' }, { g: '#c3cbe0', h: '#8590b0', H: '#e8edfa' }, { g: '#f0c074', h: '#b98238', H: '#ffe6b0' },
+  { g: '#6fa8dc', h: '#3f74ab', H: '#b8dcf7' }, { g: '#a98fdc', h: '#7257ab', H: '#d8c8f7' }, { g: '#e8edf7', h: '#94a3c4', H: '#ffffff' },
 ];
 // 돌도리 (crested gecko): small, on four legs, olive bandana, cream belly, brown dashes, curled tail
 const DP = { o: '#4a2f12', a: '#e0ad66', l: '#fff0d0', e: '#1c1c28', y: '#ffd84a', g: '#7d8f3a', s: '#b97f3f' };
@@ -35,6 +37,7 @@ const ITEMS = {
   bomb: ['......yy..', '.....oy...', '...oooo...', '..obbbbo..', '.obwbbbbo.', '.obbyybbo.', '.obyyyybo.', '..obyybo..', '...oooo...'],
   gift: ['...rr..rr...', '..r.rrrr.r..', 'oooooooooooo', 'oyyyyrryyyyo', 'oooooooooooo', '.obbbrrbbbo.', '.obbbrrbbbo.', '.obbbrrbbbo.', '.obbbrrbbbo.', '.oooooooooo.'],
   drop: ['..oo..', '.obbo.', 'obccbo', 'obwcbo', 'obbbbo', '.oooo.'], dust: ['.oooo.', 'ohgggo', 'oggkgo', 'okgggo', 'oghgho', '.oooo.'],
+  sand: ['..oo..', '.otto.', 'otstto', 'otttdo', '.otdo.', '..oo..'], cap: ['.oooo.', 'ommmmo', 'omwmmo', 'oooooo', 'owwwwo', '.oooo.'],
   star: ['....oo....', '....oyo...', '...oyyo...', 'oooyyyyooo', 'oyyywwyyyo', '.oyywwyyo.', '..oyyyyo..', '..oyyyyyo.', '.oyyooyyo.', '.ooo..ooo.'],
   bolt: ['.oooo.', 'orrrro', 'orwwro', 'orwwro', 'orrrro', '.oooo.'], snow: ['.oooo.', 'owwwwo', 'owwwco', 'owwcco', 'owccco', '.oooo.'],
   pbolt: ['.yy.', 'ywwy', 'ywwy', '.yy.'], rocket: ['.oooo.', 'oGGwwo', 'oGGwwo', '.oooo.'],
@@ -79,6 +82,21 @@ function ground(map) {
     for (let n = 0; n < 10; n++) { const cx = r() * 192, cy = r() * 192, a = 14 + r() * 22; for (let i = -a; i < a; i++) for (let j = -a * 0.5; j < a * 0.5; j++) if ((i / a) ** 2 + (j / (a * 0.5)) ** 2 < 1) R('#6464b6', (cx + i) | 0, (cy + j) | 0); }
     for (let n = 0; n < 130; n++) { const i = (r() * 190) | 0, j = (r() * 188) | 0; R('#47478e', i, j + 1, 1, 2); R('#47478e', i + 2, j, 1, 3); R('#8484d6', i + 1, j + 1, 1, 1); }
     for (let n = 0; n < 26; n++) { const i = (r() * 188) | 0, j = (r() * 188) | 0; R(n % 3 ? '#ffe9a0' : '#ffb8e0', i, j); if (n % 4 === 0) { R('#c8b8f0', i - 1, j); R('#c8b8f0', i + 1, j); R('#c8b8f0', i, j - 1); R('#c8b8f0', i, j + 1); } }
+  } else if (map === 6) { // beach: warm sand with ripples, wet sand and small shells
+    R('#f3dfa8', 0, 0, 192, 192);
+    for (let n = 0; n < 9; n++) { const cx = r() * 192, cy = r() * 192, a = 16 + r() * 20; for (let i = -a; i < a; i++) for (let j = -a * 0.45; j < a * 0.45; j++) if ((i / a) ** 2 + (j / (a * 0.45)) ** 2 < 1) R('#eed596', (cx + i) | 0, (cy + j) | 0); }
+    for (let j = 6; j < 192; j += 16) for (let i = 0; i < 192; i++) { const y = j + Math.round(Math.sin((i + j * 3) * Math.PI / 32) * 2); if ((i + j) % 48 < 30) { R('#e3c67f', i, y); R('#fbeec4', i, y + 1); } }
+    for (let n = 0; n < 40; n++) { const i = (r() * 190) | 0, j = (r() * 190) | 0; R(['#ffffff', '#ffb8a8', '#d9b468'][n % 3], i, j, 1 + (n % 2), 1); }
+  } else if (map === 7) { // amusement park: cream and pink tiles with confetti
+    R('#fbe9d2', 0, 0, 192, 192);
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { if ((i + j) % 2) R('#f6cfd2', i * 32, j * 32, 32, 32); R('#ecb9bd', i * 32, j * 32 + 31, 32, 1); R('#fff6e6', i * 32, j * 32, 32, 1); if ((i * 3 + j * 5) % 7 === 0) { R('#f0a8b4', i * 32 + 14, j * 32 + 10, 4, 12); R('#f0a8b4', i * 32 + 10, j * 32 + 14, 12, 4); } }
+    for (let n = 0; n < 60; n++) R(['#7fc8e8', '#f2b830', '#8fd07a', '#c79bff', '#ff8fa8'][n % 5], (r() * 190) | 0, (r() * 190) | 0, 2, 1 + (n % 2));
+  } else if (map === 8) { // space station: dark panels, light strips and windows to the stars
+    R('#343c68', 0, 0, 192, 192);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const X = i * 48, Y = j * 48; R((i + j) % 2 ? '#39426f' : '#303861', X, Y, 48, 48); R('#4b5690', X, Y, 48, 1); R('#4b5690', X, Y, 1, 48); R('#252b4d', X, Y + 47, 48, 1); R('#252b4d', X + 47, Y, 1, 48);
+      if ((i + j * 2) % 5 === 0) { R('#56619c', X + 9, Y + 9, 30, 30); R('#0f1330', X + 11, Y + 11, 26, 26); for (let n = 0; n < 9; n++) R(n % 3 ? '#c9d6ff' : '#ffe37a', X + 12 + (r() * 24) | 0, Y + 12 + (r() * 24) | 0); R('rgba(255,255,255,0.12)', X + 13, Y + 13, 9, 2); }
+      else { R('#5fd8e8', X + 20, Y + 4, 8, 1); for (const [a, b] of [[4, 4], [42, 4], [4, 42], [42, 42]]) R('#5b67a4', X + a, Y + b, 2, 2); if (r() < 0.35) for (let k = 0; k < 4; k++) R('#2a315a', X + 14, Y + 18 + k * 4, 20, 2); } }
+    for (let i = 0; i < 192; i += 16) { R('#45c8d8', i, 95, 8, 2); }
   } else {
     R('#46516d', 0, 0, 192, 192);
     for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const X = i * 48, Y = j * 48; R((i + j) % 2 ? '#4b5775' : '#434e69', X, Y, 48, 48); R('#5c698a', X, Y, 48, 1); R('#5c698a', X, Y, 1, 48); R('#363f56', X, Y + 47, 48, 1); R('#363f56', X + 47, Y, 1, 48); for (const [a, b] of [[4, 4], [42, 4], [4, 42], [42, 42]]) { R('#7583a6', X + a, Y + b, 2, 2); R('#2f374b', X + a + 1, Y + b + 1); } if (r() < 0.4) for (let k = 0; k < 5; k++) R('#3a435b', X + 13, Y + 14 + k * 4, 22, 2); }
@@ -120,6 +138,25 @@ function props(map) {
     prop(11, 14, (R) => { R('#3f8f7a', 5, 6, 1, 8); R('#3f8f7a', 3, 9, 2, 1); R('#ffe37a', 4, 0, 3, 7); R('#ffe37a', 2, 2, 7, 3); R('#ffffff', 5, 3); R('#ffb8e0', 1, 3, 1, 1); R('#ffb8e0', 9, 3, 1, 1); }),
     prop(18, 7, (R) => { for (const i of [1, 5, 9, 14]) { R('#3a3a78', i, 2, 1, 5); R('#3a3a78', i + 2, 0, 1, 7); R('#8f8fe0', i + 1, 3, 1, 2); } }),
   ];
+  if (map === 6) return [
+    prop(24, 18, (R) => { R('#a87a3c', 1, 8, 22, 10); R('#e0bc6c', 2, 9, 20, 8); R('#f2d890', 2, 9, 20, 2); for (const i of [2, 9, 16]) { R('#a87a3c', i, 2, 6, 8); R('#e0bc6c', i + 1, 3, 4, 7); R('#a87a3c', i, 1, 2, 2); R('#a87a3c', i + 4, 1, 2, 2); } R('#7a5426', 10, 12, 4, 5); R('#e0445a', 12, 0, 5, 2); }),
+    prop(30, 40, (R) => { for (let j = 0; j < 24; j++) { R('#6b4527', 14 + ((j * j) >> 8), 14 + j, 5, 2); R(j % 5 ? '#b07a45' : '#8a5a30', 15 + ((j * j) >> 8), 14 + j, 3, 1); } for (const [i, j, w] of [[2, 6, 13], [15, 5, 13], [5, 1, 10], [15, 1, 10], [0, 11, 9], [21, 11, 9]]) { R('#226b3c', i, j, w, 4); R('#3fa555', i, j, w, 2); R('#86d57a', i + 2, j, w - 5, 1); } R('#8a5a30', 13, 11, 3, 3); R('#8a5a30', 18, 12, 3, 3); }),
+    prop(26, 30, (R) => { R('#8a93a6', 12, 10, 2, 20); for (let j = 0; j < 9; j++) { const w = 5 + j; for (let i = -w; i < w; i++) R(((i + 26) >> 2) % 2 ? '#ffffff' : '#ff6f7f', 13 + i, 1 + j); } R('#b03a50', 0, 10, 26, 1); }),
+    prop(11, 10, (R) => { for (const [i, j, w, h] of [[4, 0, 3, 10], [0, 3, 11, 3], [1, 7, 3, 3], [7, 7, 3, 3]]) R('#ff9a5a', i, j, w, h); R('#ffd0a0', 5, 3, 1, 4); }),
+    prop(9, 7, (R) => { oval(R, '#d98fa0', 4, 4, 4, 3); R('#ffd8e0', 2, 2, 1, 4); R('#ffd8e0', 4, 1, 1, 5); R('#ffd8e0', 6, 2, 1, 4); }),
+  ];
+  if (map === 7) return [
+    prop(26, 28, (R) => { for (let i = 0; i < 13; i++) R(i % 2 ? '#ffffff' : '#ff6a7a', i * 2, 1, 2, 6); R('#7a2c40', 0, 7, 26, 1); R('#7a2c40', 2, 8, 2, 8); R('#7a2c40', 22, 8, 2, 8); R('#7a2c40', 1, 14, 24, 11); R('#e8546a', 2, 15, 22, 9); R('#ffd84a', 6, 17, 14, 4); for (let i = 0; i < 6; i++) R('#fff6d8', 6 + i * 2, 11 + (i % 2), 3, 3); R('#3a4050', 4, 24, 5, 4); R('#3a4050', 17, 24, 5, 4); }),
+    prop(20, 36, (R) => { R('#8a93a6', 9, 20, 1, 16); for (const [i, j, c, l] of [[1, 6, '#ff7f8f', '#ffc0c8'], [11, 4, '#6fb8f0', '#c0e4ff'], [6, 0, '#ffd84a', '#fff3b8']]) { R(c, i + 1, j, 6, 10); R(c, i, j + 2, 8, 6); R(l, i + 2, j + 2, 2, 3); R('#8a93a6', i + 4, j + 10, 1, 8); } }),
+    prop(12, 30, (R) => { R('#5a4a8a', 5, 6, 3, 24); R('#8a78c8', 5, 6, 1, 24); R('#5a4a8a', 3, 28, 7, 2); R('#fff3b8', 3, 0, 7, 7); R('#ffffff', 4, 1, 3, 3); }),
+    prop(14, 10, (R) => { R('#b8456a', 0, 2, 14, 8); R('#ff8fb0', 1, 3, 12, 6); R('#ffffff', 6, 0, 2, 9); R('#ffffff', 3, 0, 8, 2); }),
+  ];
+  if (map === 8) return [
+    prop(20, 26, (R) => { R('#1a2044', 2, 0, 16, 26); R('#8fa0d8', 3, 1, 14, 24); R('#1f8f7a', 5, 4, 10, 16); R('#4fe0b8', 6, 5, 8, 14); R('#c8fff0', 7, 6, 2, 8); R('#5a69a8', 3, 21, 14, 3); R('#ffe37a', 9, 22, 2, 1); }),
+    prop(24, 26, (R) => { R('#1a2044', 11, 12, 3, 12); R('#1a2044', 6, 23, 13, 3); for (let k = 0; k < 9; k++) { R('#1a2044', 2 + k, 11 - k, 13, 2); R('#dfe6ff', 3 + k, 10 - k, 11, 1); } R('#ff6a7a', 17, 1, 3, 3); }),
+    prop(20, 18, (R) => { R('#1a2044', 0, 0, 20, 18); R('#5868b0', 1, 1, 18, 16); R('#8090d8', 1, 1, 18, 2); R('#5fe8f8', 4, 6, 12, 2); R('#5fe8f8', 4, 11, 12, 2); }),
+    prop(26, 8, (R) => { R('#1a2044', 0, 0, 26, 8); for (let i = 0; i < 6; i++) R(i % 2 ? '#1a2044' : '#f2b830', 1 + i * 4, 1, 4, 6); }),
+  ];
   return [
     prop(18, 18, (R) => { R('#20263a', 0, 0, 18, 18); R('#c98a4a', 1, 1, 16, 16); R('#e0a868', 1, 1, 16, 3); R('#8a5a2c', 1, 8, 16, 1); R('#8a5a2c', 8, 4, 1, 13); }),
     prop(12, 22, (R) => { R('#20263a', 3, 5, 6, 17); R('#74829c', 4, 6, 4, 15); R('#20263a', 1, 0, 10, 7); R('#ffe37a', 2, 1, 8, 5); R('#ffffff', 3, 2, 3, 2); }),
@@ -132,18 +169,18 @@ export function initArt() {
   PALS.forEach((q, i) => {
     const pal = { ...P, ...q };
     const two = (fn) => [set(mk(fn(1), pal)), set(mk(fn(0), pal))];
-    const mp = { ...pal, g: ['#ff9f6b', '#c79bff', '#ff7f8f', '#ff8f7a', '#ffc861', '#ff9fc6'][i], h: ['#c4683a', '#8a5fd0', '#b8455c', '#bf5248', '#c08a28', '#c05f8c'][i] }, hp = { ...pal, g: '#8fd66a', h: '#4f9a3f', r: '#ffe37a' }, dp = { ...pal, g: '#6fcad6', h: '#3f8a98' }, sp = { ...pal, g: '#e78bb0', h: '#a94f77' }, xp = { ...pal, g: '#b9a3e8', h: '#7a62b4' };
+    const mp = { ...pal, g: ['#ff9f6b', '#c79bff', '#ff7f8f', '#ff8f7a', '#ffc861', '#ff9fc6', '#ff8a5a', '#4fc8b0', '#ffb04a'][i], h: ['#c4683a', '#8a5fd0', '#b8455c', '#bf5248', '#c08a28', '#c05f8c', '#c0562c', '#2c8a78', '#c07820'][i] }, hp = { ...pal, g: '#8fd66a', h: '#4f9a3f', r: '#ffe37a' }, dp = { ...pal, g: '#6fcad6', h: '#3f8a98' }, sp = { ...pal, g: '#e78bb0', h: '#a94f77' }, xp = { ...pal, g: '#b9a3e8', h: '#7a62b4' };
     ART.en[i] = {
       robot: two(ROBOT), mini: two(MINI).map((s) => s), drone: null, heavy: [set(big(pal, 1)), set(big(pal, 0))], elite: [set(big({ ...pal, g: '#ffcf5a', h: '#c98a1e', H: '#fff0b0' }, 1, true)), set(big({ ...pal, g: '#ffcf5a', h: '#c98a1e', H: '#fff0b0' }, 0, true))],
     };
     const T2 = (fn, pl) => [set(mk(fn(1), pl)), set(mk(fn(0), pl))];
-    ART.en[i].mini = T2(MINI, mp); ART.en[i].hop = T2((a) => ROBOT(a).slice(0, 10), hp); ART.en[i].drone = T2(DRONE, dp); ART.en[i].shooter = T2(SHOOT, sp); ART.en[i].split = T2(SPLIT, xp);
+    ART.en[i].mini = T2(MINI, mp); ART.en[i].hop = T2((a) => ROBOT(a).slice(0, 10), hp); ART.en[i].drone = T2(DRONE, dp); ART.en[i].shooter = T2(SHOOT, sp); ART.en[i].split = T2(SPLIT, xp); ART.en[i].bomber = T2(BOMBER, pal);
     ART.ground[i] = ground(i); ART.props[i] = props(i);
   });
   for (const k in ITEMS) ART.items[k] = mk(ITEMS[k]);
   ART.items.snack = SPR.items.snack.c;
   ART.dol = [set(mk(DOL(1), DP)), set(mk(DOL(0), DP))]; ART.tail = set(mk(TAIL, DP)); ART.icon.dol = mk(DOL(1).slice(0, 7).map((q) => q.slice(0, 12)), DP);
-  ART.hide = [ART.props[0][0], ART.props[1][1], ART.props[2][0], ART.props[3][1], ART.props[4][0], ART.props[5][0]]; // where 돌도리 hides on each map
+  ART.hide = [ART.props[0][0], ART.props[1][1], ART.props[2][0], ART.props[3][1], ART.props[4][0], ART.props[5][0], ART.props[6][0], ART.props[7][0], ART.props[8][0]]; // where 돌도리 hides on each map
   for (const k in ICON) ART.icon[k] = mk(ICON[k]);
   ART.dig = { w: digits('#ffffff'), y: digits('#ffe37a') };
   ART.heart = SPR.items.heart.c; ART.heartOff = SPR.items.heartOff.c;

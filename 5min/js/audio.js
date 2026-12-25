@@ -67,6 +67,7 @@ export function sfx(n) {
     case 'wind': noise(0.3, 0.22, 900); tone(180, 260, 0.25, 'sawtooth', 0.08); break;
     case 'chirp': tone(1500, 1900, 0.06, 'triangle', 0.22); tone(1500, 2000, 0.07, 'triangle', 0.22, 0.12); break;
     case 'calm': arp([784, 659, 523, 392], 0.13, 'triangle', 0.4); break;
+    case 'warp': tone(300, 1500, 0.18, 'triangle', 0.35); tone(1500, 500, 0.2, 'sine', 0.3, 0.12); break;
     case 'spring': tone(260, 780, 0.18, 'triangle', 0.4); break;
     case 'tick': tone(1100, 1100, 0.03, 'square', 0.12); break;
     case 'menu': tone(880, 880, 0.04, 'square', 0.15); break;
@@ -111,6 +112,20 @@ export const TRACKS = {
     A: ['E B C#m A', 'G#5 - E5 B4 E5 - G#5 B5  F#5 - D#5 B4 D#5 - F#5 -  E5 - G#5 C#6 B5 - G#5 -  A5 - C#6 B5 A5 - E5 -'],
     B: ['A B G#m C#m', 'C#6 - A5 E5 A5 - C#6 -  D#6 - B5 F#5 B5 - D#6 -  B5 - G#5 D#5 G#5 - B5 -  C#6 B5 G#5 - E5 - - -'],
     C: ['F#m A B B', 'A5 - F#5 C#5 F#5 A5 C#6 -  E6 - C#6 A5 C#6 - E6 -  D#6 - B5 F#5 B5 - D#6 -  F#6 - D#6 - B5 - - -'] } },
+  beach: { bpm: 134, lead: 'triangle', lv: 0.5, order: 'ABACBC', drums: 'k-hhs-hh', sec: {
+    A: ['G Em C D', 'D5 - G5 - B5 A5 G5 -  E5 - G5 - B5 - G5 -  C5 - E5 G5 C6 - B5 G5  A5 - F#5 - D5 - - -'],
+    B: ['C D Bm Em', 'E5 G5 C6 - G5 - E5 -  F#5 A5 D6 - A5 - F#5 -  D6 - B5 F#5 B5 - D6 -  E6 - B5 - G5 - - -'],
+    C: ['C G Am D', 'C6 - C6 B5 G5 - E5 -  B5 - B5 A5 G5 - D5 -  A5 - C6 A5 E5 - A5 -  F#5 - A5 - D6 - - -'] } },
+  park: { bpm: 150, lead: 'square', lv: 0.18, order: 'ABACDC', drums: 'k-h-k-hs', sec: {
+    A: ['F F Bb C', 'C5 F5 A5 F5 C6 - A5 -  F5 A5 C6 A5 F6 - C6 -  D6 - Bb5 F5 Bb5 - D6 -  C6 Bb5 G5 E5 C5 - - -'],
+    B: ['Dm Am Bb C', 'D6 - A5 F5 A5 - D6 -  C6 - A5 E5 A5 - C6 -  Bb5 D6 F6 - D6 - Bb5 -  C6 - G5 - E5 - G5 -'],
+    C: ['Bb C Am Dm', 'F6 - D6 Bb5 D6 - F6 -  E6 - C6 G5 C6 - E6 -  C6 E6 - C6 A5 - E5 -  F5 A5 D6 - A5 - - -'],
+    D: ['Gm C F F', 'G5 Bb5 D6 - Bb5 G5 - -  E5 G5 C6 - G5 E5 - -  F5 A5 C6 F6 - C6 A5 -  F6 - C6 - F5 - - -'] } },
+  space: { bpm: 156, lead: 'square', lv: 0.17, order: 'ABACDC', drums: 'k-hks-hk', sec: {
+    A: ['Bm G A F#m', 'B4 D5 F#5 B5 - F#5 D5 -  B4 D5 G5 B5 - G5 D5 -  C#5 E5 A5 C#6 - A5 E5 -  A5 - F#5 C#5 F#5 - - -'],
+    B: ['Em F#m G A', 'E5 G5 B5 E6 - B5 G5 -  F#5 A5 C#6 F#6 - C#6 A5 -  G5 B5 D6 G6 - D6 B5 -  A5 C#6 E6 - C#6 - E6 -'],
+    C: ['G A Bm Bm', 'D6 - D6 B5 G5 - B5 D6  E6 - E6 C#6 A5 - C#6 E6  F#6 - D6 B5 D6 - F#6 -  F#6 E6 D6 C#6 B5 - - -'],
+    D: ['G D Em F#', 'B5 - G5 D5 G5 B5 D6 -  A5 - F#5 D5 F#5 A5 D6 -  G5 - B5 E6 B5 - G5 -  F#5 A#5 C#6 - F#6 - - -'] } },
   boss: { bpm: 164, lead: 'sawtooth', lv: 0.15, order: 'AABACB', drums: 'k-kks-kk', sec: {
     A: ['Dm Dm Bb A', 'D5 - D5 F5 - D5 A5 -  G#5 A5 - F5 D5 - F5 -  D5 F5 Bb5 - A5 G5 F5 -  E5 - C#5 E5 A5 - G5 -'],
     B: ['Gm A Dm Bb', 'Bb5 - A5 G5 D5 - G5 -  A5 - G5 E5 C#5 - E5 -  F5 A5 D6 - C6 - A5 -  Bb5 - F5 D5 F5 - Bb5 -'],

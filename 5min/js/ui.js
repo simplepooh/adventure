@@ -1,14 +1,16 @@
 // HTML screens above the canvas. Every button has class "nav" so keyboard and gamepad can move between them.
-import { TEXT } from './text.js?v=3f026044';
-import { ART } from './art.js?v=3f026044';
-import { FRIENDS, MAX_LV, PASSIVE, C } from './data.js?v=3f026044';
-import { COL } from './render.js?v=3f026044';
-import { batonMax } from './sim.js?v=3f026044';
+import { TEXT } from './text.js?v=0627bf66';
+import { ART } from './art.js?v=0627bf66';
+import { FRIENDS, MAX_LV, PASSIVE, C } from './data.js?v=0627bf66';
+import { COL } from './render.js?v=0627bf66';
+import { batonMax } from './sim.js?v=0627bf66';
+import * as K from './rank.js?v=0627bf66';
 const $ = (id) => document.getElementById(id);
-let T = TEXT.ko, act = null, screen = '';
+let T = TEXT.ko, fnAct = null, screen = '';
+export const act = (n, v) => { if (fnAct) fnAct(n, v); };
 export function setText(l) { T = TEXT[l]; document.documentElement.lang = l; document.title = T.brand + ': ' + T.title; }
 export const tx = () => T;
-export function onAction(fn) { act = fn; }
+export function onAction(fn) { fnAct = fn; }
 export function el(tag, cls, ...kids) { const e = document.createElement(tag); if (cls) e.className = cls; for (const k of kids) if (k !== null && k !== undefined) e.append(k); return e; }
 export function img(c, s, cls = 'px') { const q = document.createElement('canvas'); q.width = c.width; q.height = c.height; q.getContext('2d').drawImage(c, 0, 0); q.className = cls; q.style.width = c.width * s + 'px'; q.style.height = c.height * s + 'px'; q.setAttribute('aria-hidden', 'true'); return q; }
 export function btn(cls, name, val, ...kids) { const b = el('button', 'nav ' + cls, ...kids); b.type = 'button'; b.addEventListener('click', () => act(name, val)); return b; }
@@ -31,7 +33,7 @@ export function title(save) {
   const open = !!save.clear[0];
   const end = btn('big alt', 'endless', null, T.endless, el('small', '', open ? (save.endless ? T.best + ' ' + mmss(save.endless) : '') : T.lockEndless)); end.disabled = !open;
   const a = el('a', 'nav link', T.other); a.href = '../'; const foot = el('div', 'foot', btn('mini', 'lang', null, T.lang), btn('mini' + (save.muted ? ' off' : ''), 'mute', null, '♪ ' + T.mute), a);
-  s.append(logo, row, el('div', 'col', btn('big first', 'play', null, T.play), end), foot, el('p', 'made', T.made));
+  s.append(logo, row, el('div', 'col', btn('big first', 'play', null, T.play), end, btn('mid', 'rank', null, '★ ' + T.rank)), foot, el('p', 'made', T.made));
 }
 export const mmss = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 export function setup(o, save) {
@@ -45,7 +47,7 @@ export function setup(o, save) {
   const who = el('div', 'who');
   for (const id of FRIENDS) { const open = (id !== 'pani' || save.clear[0]) && (id !== 'goldie' || save.clear[1]); const b = btn('friend' + (o.start === id ? ' sel' : ''), 'start', id, img(ART.icon[id], 2), el('b', '', T.names[id]), el('small', '', open ? T.skill[id] : T.lockF[id])); b.disabled = !open; b.style.setProperty('--c', COL[id]); who.append(b); }
   const diff = el('div', 'diff', btn('chip' + (o.easy ? ' sel' : ''), 'easy', true, T.easy), btn('chip' + (o.easy ? '' : ' sel'), 'easy', false, T.normal), el('small', '', o.easy ? T.easyTip : T.normalTip));
-  s.append(el('div', 'scroll', el('h2', '', o.endless ? T.endless + ' · ' + T.where : T.where), maps, el('p', 'line mtip', T.mapTip[o.map]), el('h2', '', T.who), el('p', 'line', T.desc[o.start][0]), who, diff), el('div', 'bar', btn('mid', 'home', null, T.back), btn('big first', 'go', null, T.go)));
+  s.append(el('div', 'scroll', el('h2', '', o.endless ? T.endless + ' · ' + T.where : T.where), maps, el('p', 'line mtip', el('b', '', T.maps[o.map]), ' · ' + T.mapTip[o.map]), el('h2', '', T.who), el('p', 'line', T.desc[o.start][0]), who, diff), el('div', 'bar', btn('mid', 'home', null, T.back), btn('big first', 'go', null, T.go)));
 }
 
 // ---------- in-game display ----------
@@ -88,10 +90,27 @@ export function pause(vol, muted) {
   const s = $('pause'); s.textContent = ''; const v = (k, n) => el('div', 'vol', el('span', '', n), btn('mini', 'vol', [k, -1], '−'), el('span', 'pips', '●'.repeat(vol[k]) + '○'.repeat(4 - vol[k])), btn('mini', 'vol', [k, 1], '+'));
   s.append(el('h2', '', T.pause), el('div', 'col', btn('big first', 'resume', null, T.resume), v('music', T.music), v('sfx', T.sfx), btn('mid' + (muted ? ' off' : ''), 'mute', null, '♪ ' + T.mute), btn('mid', 'quit', null, T.quit)));
 }
+// the best 10 of one map, or of Endless ('e')
+export function rank(k, hot) {
+  const s = $('rank'); s.textContent = ''; const tabs = el('div', 'tabs'), table = el('div', 'ranks'), a = K.list(k);
+  for (const q of ['e', ...T.maps.map((_, i) => String(i))]) { const b = btn('tab' + (q === k ? ' sel' : ''), 'board', q, q === 'e' ? T.endShort : T.maps[+q]); tabs.append(b); }
+  a.forEach((q, i) => {
+    const me = hot && q === hot, face = ART.icon[q.f] || ART.icon.gombi;
+    table.append(el('div', 'rk' + (i < 3 ? ' top' + i : '') + (me ? ' me' : ''), el('b', 'no', String(i + 1)), img(face, 1.5), el('span', 'nm', q.n || T.nameDef), el('span', 'sub2', (q.w ? '★ ' + T.clearMark : mmss(q.t)) + ' · ' + (q.e ? T.easyS : T.normalS)), k === 'e' ? el('b', 'sc', mmss(q.t)) : el('b', 'sc', q.s.toLocaleString() + T.unit)));
+  });
+  if (!a.length) table.append(el('p', 'line none', T.rankNone));
+  s.append(el('div', 'scroll', el('h2', '', T.rank + ' · ' + (k === 'e' ? T.endName : T.maps[+k])), tabs, table, el('p', 'line dimmed', T.rankTip + (k === 'e' ? ' · ' + T.rankEnd : ''))), el('div', 'bar', btn('big first', 'rankback', null, T.back)));
+}
+function namer(r) { // saved already; typing only changes the name on the record
+  if (!r.rank) return null; if (r.rank.place < 0) return el('p', 'line', T.out);
+  const f = document.createElement('input'); f.type = 'text'; f.className = 'nav name'; f.value = r.rank.rec.n; f.maxLength = 16; f.placeholder = T.nameDef; f.setAttribute('aria-label', T.placeTip); f.autocomplete = 'off'; f.spellcheck = false; f.enterKeyHint = 'done';
+  f.addEventListener('input', () => K.rename(r.rank.rec, f.value)); f.addEventListener('blur', () => { f.value = r.rank.rec.n; });
+  return el('div', 'namer', el('b', 'place', (r.rank.k === 'e' ? T.endShort : T.maps[+r.rank.k]) + ' ' + T.place(r.rank.place + 1)), el('label', '', el('small', '', T.placeTip), f), el('small', 'ok', r.rank.ok ? T.saved : T.noStore));
+}
 export function result(g, r) {
   const s = $('result'); s.textContent = ''; const win = g.state === 'win', heads = el('div', 'heads'); for (const id of g.team) heads.append(img(ART.icon[id], 2));
   const st = (a, b, hot) => el('div', 'st' + (hot ? ' hot' : ''), el('span', '', a), el('b', '', b));
   const medal = el('div', 'medalrow'); if (!g.endless) T.medal.forEach((m, k) => medal.append(el('span', r.medal & (1 << k) ? 'on' : '', '★ ' + m)));
-  s.append(el('div', 'scroll', el('h1', win ? 'ok' : '', win ? T.win : g.endless ? T.endName : T.lose), heads, win && g.map === T.maps.length - 1 && !g.endless ? el('p', 'line', T.end) : !win && !g.endless ? el('p', 'line', T.loseTip[r.tip]) : null, medal, el('div', 'dolres' + (g.dolFound ? ' on' : ''), img(ART.dol[0].c, 2), el('span', '', g.dolFound ? T.dolStamp : T.dolMiss)), el('div', 'stats', st(T.time, mmss(g.sec), r.best), st(T.off, String(g.off)), st(T.lv, String(g.lv))), r.best ? el('p', 'hotline', T.newBest) : g.endless ? el('p', 'line', T.best + ' ' + mmss(r.top)) : null, ...r.unlock.map((u) => el('p', 'hotline', T.unlock + u)), btn('mid', 'copy', null, T.copy)),
+  s.append(el('div', 'scroll', el('h1', win ? 'ok' : '', win ? T.win : g.endless ? T.endName : T.lose), heads, win && g.map === T.maps.length - 1 && !g.endless ? el('p', 'line', T.end) : !win && !g.endless ? el('p', 'line', T.loseTip[r.tip]) : null, namer(r), medal, el('div', 'dolres' + (g.dolFound ? ' on' : ''), img(ART.dol[0].c, 2), el('span', '', g.dolFound ? T.dolStamp : T.dolMiss)), el('div', 'stats', r.rank ? st(T.score, r.rank.rec.s.toLocaleString(), r.rank.place === 0) : null, st(T.time, mmss(g.sec), r.best), st(T.off, String(g.off)), st(T.lv, String(g.lv))), r.best ? el('p', 'hotline', T.newBest) : g.endless ? el('p', 'line', T.best + ' ' + mmss(r.top)) : null, ...r.unlock.map((u) => el('p', 'hotline', T.unlock + u)), el('div', 'foot', btn('mid', 'rankres', null, '★ ' + T.rankAll), btn('mid copy', 'copy', null, T.copy))),
     el('div', 'bar', btn('mid', 'home', null, T.home), win && g.map < T.maps.length - 1 && !g.endless ? btn('big first', 'next', null, T.nextMap) : btn('big first', 'retry', null, T.retry)));
 }

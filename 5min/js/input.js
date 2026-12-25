@@ -4,7 +4,7 @@ const keys = {}; let baton = false, pid = null, sx = 0, sy = 0, st = 0, moved = 
 const DIR = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
 export function initInput(stage, o) {
   addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return; Input.device = 'key'; if (Input.gesture) Input.gesture();
+    if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.target && e.target.tagName === 'INPUT') { if (e.code === 'Enter' && !e.isComposing) e.target.blur(); return; } Input.device = 'key'; if (Input.gesture) Input.gesture();
     if (o.menuKey(e)) { e.preventDefault(); return; }
     if (DIR[e.code]) { keys[e.code] = true; e.preventDefault(); }
     if (['Space', 'KeyZ', 'KeyX', 'Enter'].includes(e.code)) { if (!e.repeat) baton = true; e.preventDefault(); }

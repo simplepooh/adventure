@@ -1,5 +1,5 @@
 // Deterministic fixed-step simulation. No drawing, no sound: things to show or play go to g.ev and g.fx.
-import { C, SKILL, PASSIVE, CAPE_T, ENEMY, MAPS, FRIENDS, MAX_LV, BOSS_SIZE } from './data.js?v=3f026044';
+import { C, SKILL, PASSIVE, CAPE_T, ENEMY, MAPS, FRIENDS, MAX_LV, BOSS_SIZE } from './data.js?v=0627bf66';
 
 const TAU = Math.PI * 2;
 export function rnd(g) { g.seed = (Math.imul(g.seed, 1664525) + 1013904223) >>> 0; return g.seed / 4294967296; }
@@ -12,17 +12,19 @@ export function newGame(o = {}) {
   const g = {
     map, M: MAPS[map], endless: !!o.endless, easy, seed: (o.seed || 1) >>> 0, frame: 0, sec: 0, state: 'play',
     hw: o.hw || 190, hh: o.hh || 108,
-    p: { x: 0, y: 0, fx: 1, fy: 0, face: 1, moving: false, hp: hearts, maxHp: hearts, inv: 0, dist: 0, cape: 0, revive: easy ? 1 : 0 },
+    p: { x: 0, y: 0, fx: 1, fy: 0, face: 1, moving: false, z: 0, fly: 0, hp: hearts, maxHp: hearts, inv: 0, dist: 0, cape: 0, revive: easy ? 1 : 0 },
     path: [], team: [start], f: {}, pas: {}, baton: 0, xp: 0, lv: 1, need: C.XP0, ups: 0, choices: null, rerolls: C.REROLLS,
     pools: [], en: [], gems: [], items: [], shots: [], esh: [], gad: [], haz: [], fx: [], num: [], ev: [], cage: null, cageN: 0, eliteN: 0, evN: 0,
     boss: null, bossN: 0, off: 0, hits: 0, id: 1, winT: 0, loseT: 0, shake: 0, hazT: 600, dmgBy: {},
-    dol: null, dolFound: false, calm: 0, lamp: null, lampT: 900, lit: 0, vx: 0, vy: 0, wet: false,
+    pads: [], padT: 420, cars: [], carT: 1500, gate: null, gateT: 520, tips: {}, dol: null, dolFound: false, calm: 0, lamp: null, lampT: 900, lit: 0, vx: 0, vy: 0, wet: false,
   };
   for (const k in PASSIVE) g.pas[k] = 0;
   g.f[start] = mkFriend(0, 0);
   return g;
 }
-const mkFriend = (x, y) => ({ lv: 1, cd: 40, x, y, face: 1, act: 0, dash: null, moving: false, dist: 0, moon: 0 });
+const mkFriend = (x, y) => ({ lv: 1, cd: 40, x, y, face: 1, act: 0, dash: null, moving: false, dist: 0, moon: 0, z: 0 });
+// a hint that is shown once per run, as soon as no other message is on the screen
+const tip = (g, k, t = 150) => { if (!g.tips[k] && !g.say) { g.tips[k] = 1; g.say = { k, t }; } };
 
 // ---------- helpers ----------
 const areaMul = (g) => 1 + 0.1 * g.pas.lens;
@@ -53,6 +55,7 @@ function kill(g, e) {
   e.dead = true; g.off++;
   fx(g, { k: 'pop', x: e.x, y: e.y - e.h / 2, big: e.r > 9, life: 22 }); ev(g, 'off', e.x, e.y);
   if (e.kind === 'split') for (let i = 0; i < 2; i++) spawn(g, 'mini', e.x + (i ? 7 : -7), e.y, { kx: i ? 1.5 : -1.5 });
+  if (e.kind === 'bomber') { fx(g, { k: 'boom', x: e.x, y: e.y, r: C.BLAST_R, life: 16 }); ev(g, 'boom', e.x, e.y); each(g, e.x, e.y, C.BLAST_R, (o) => { if (o !== e) hit(g, o, 12, 'hazard'); }); } // stopped in time: only robots are caught
   if (e.kind === 'elite') { g.items.push({ k: 'gift', x: e.x, y: e.y, t: 0 }); g.shake = 8; ev(g, 'gift'); }
   gem(g, e.x, e.y, ENEMY[e.kind].xp);
   const r = rnd(g);
@@ -95,7 +98,7 @@ export function update(g, inp) {
   if (g.pas.cape > 0 && p.cape > 0) { p.cape--; if (p.cape === 0) ev(g, 'ready'); }
   skills(g); shots(g); gadgets(g);
   plan(g); enemies(g); if (g.boss) boss(g);
-  enemyShots(g); hazards(g); pickups(g); cage(g); doldori(g); lamps(g); fxStep(g);
+  enemyShots(g); hazards(g); pickups(g); cage(g); doldori(g); lamps(g); park(g); gates(g); fxStep(g);
   if (g.shake > 0) g.shake--;
   if (g.en.some((e) => e.dead)) g.en = g.en.filter((e) => !e.dead);
   if (g.ups > 0 && !g.choices && g.state === 'play') roll(g);
@@ -105,17 +108,21 @@ function move(g, inp) {
   const p = g.p; let mx = inp.mx || 0, my = inp.my || 0; const m = Math.hypot(mx, my);
   if (m > 1) { mx /= m; my /= m; }
   const s = C.SPEED * (1 + 0.08 * g.pas.shoes), push2 = m > 0.15, grip = g.wet ? 0.045 : 1; // wet floor: slow to start, slow to stop
-  g.vx += ((push2 ? mx * s : 0) - g.vx) * grip; g.vy += ((push2 ? my * s : 0) - g.vy) * grip;
+  if (p.fly > 0) { // thrown by a trampoline: over everything, lands with a bang
+    p.fly--; p.z = Math.sin((1 - p.fly / C.FLY) * Math.PI) * 38; g.vx = p.flx + mx * 0.6; g.vy = p.fly2 + my * 0.6; p.inv = Math.max(p.inv, 8);
+    if (p.fly === 0) { p.z = 0; g.vx = g.vy = 0; const r = C.FLY_R * areaMul(g); fx(g, { k: 'pound', x: p.x, y: p.y, r, life: 22 }); ev(g, 'pound'); g.shake = 9; each(g, p.x, p.y, r, (e) => { const a = Math.atan2(e.y - p.y, e.x - p.x); hit(g, e, 16 + g.sec * 0.08, 'hazard', Math.cos(a) * 3.4, Math.sin(a) * 3.4); e.slow = Math.max(e.slow || 0, 70); }); }
+  } else { g.vx += ((push2 ? mx * s : 0) - g.vx) * grip; g.vy += ((push2 ? my * s : 0) - g.vy) * grip; }
   const v = Math.hypot(g.vx, g.vy); p.moving = push2 || v > 0.2;
   if (p.moving) {
     p.x += g.vx; p.y += g.vy; p.dist += push2 ? s * Math.min(1, m) : 0;
     if (push2) { p.fx = mx / Math.min(1, m); p.fy = my / Math.min(1, m); } if (push2 && Math.abs(mx) > 0.12) p.face = mx > 0 ? 1 : -1;
     const l = g.path[0];
-    if (!l || (l.x - p.x) ** 2 + (l.y - p.y) ** 2 >= 4) { g.path.unshift({ x: p.x, y: p.y }); if (g.path.length > 60) g.path.pop(); }
+    if (!l || (l.x - p.x) ** 2 + (l.y - p.y) ** 2 >= 4) { g.path.unshift({ x: p.x, y: p.y, z: p.z }); if (g.path.length > 60) g.path.pop(); }
   }
   g.team.forEach((id, i) => {
-    const f = g.f[id]; let tx = p.x, ty = p.y;
-    if (i) { const k = Math.round(i * C.GAP / 2), q = g.path[Math.min(k, g.path.length - 1)]; if (q) { tx = q.x; ty = q.y; } }
+    const f = g.f[id]; let tx = p.x, ty = p.y, tz = p.z;
+    if (i) { const k = Math.round(i * C.GAP / 2), q = g.path[Math.min(k, g.path.length - 1)]; if (q) { tx = q.x; ty = q.y; tz = q.z && p.moving ? q.z : 0; } }
+    f.z = i ? f.z + (tz - f.z) * 0.4 : tz;
     const dx = tx - f.x, dy = ty - f.y, k = i ? 0.22 : 0.45;
     f.moving = Math.abs(dx) + Math.abs(dy) > 0.6;
     f.dist += Math.hypot(dx, dy) * k;
@@ -270,6 +277,10 @@ function enemies(g) {
       if (d < 96) { vx = -vx * 0.5; vy = -vy * 0.5; } else if (d < 122) { vx = vy = 0; }
       if (e.t % 170 === 0 && d < 190) { eshot(g, e.x, e.y - 8, Math.atan2(p.y - e.y, p.x - e.x), 1.15); e.act = 14; } if (e.act > 0) e.act--;
     }
+    else if (e.kind === 'bomber') {
+      if (g.sec < 120 || g.map > 5) tip(g, 'bomber');
+      if (e.fuse) { vx = vy = 0; } else if (d < 30) { e.fuse = 1; addHaz(g, { k: 'c', x: e.x, y: e.y, r: C.BLAST_R, warn: C.FUSE, on: 4, look: 'blast', src: e }); ev(g, 'tick', e.x, e.y); }
+    }
     if (g.pools.length && g.pools.some((h) => (e.x - h.x) ** 2 + (e.y - h.y) ** 2 < h.r * h.r)) { e.sx = (e.sx || 0) + (vx * 1.25 - (e.sx || 0)) * 0.05; e.sy = (e.sy || 0) + (vy * 1.25 - (e.sy || 0)) * 0.05; vx = e.sx; vy = e.sy; e.kx *= 1.12; e.ky *= 1.12; } else if (e.sx) { e.sx = e.sy = 0; }
     e.x += vx + e.kx; e.y += vy + e.ky; e.kx *= 0.8; e.ky *= 0.8; if (Math.abs(vx) > 0.05) e.face = vx > 0 ? 1 : -1;
     if (e.kind !== 'drone') { // keep robots apart
@@ -311,25 +322,77 @@ function hazards(g) {
   } else if ((kind === 'icicle' || kind === 'laser') && g.sec > 25 && --g.hazT <= 0) {
     g.hazT = Math.round((kind === 'icicle' ? 400 : 450) - Math.min(130, g.sec * 0.4));
     if (kind === 'icicle') { const n = g.sec > 180 ? 3 : 2; for (let i = 0; i < n; i++) addHaz(g, { k: 'c', x: g.p.x + (i ? (rnd(g) - 0.5) * 150 : g.p.fx * 26), y: g.p.y + (i ? (rnd(g) - 0.5) * 130 : g.p.fy * 26), r: 21, warn: 66 + i * 9, on: 8, look: 'ice' }); }
-    else { const v = rnd(g) < 0.5, n = g.sec > 160 ? 2 : 1; for (let i = 0; i < n; i++) addHaz(g, { k: 'l', x: g.p.x + (i ? 58 : 0), y: g.p.y + (i ? 58 : 0), a: v ? Math.PI / 2 : 0, w: 9, warn: 74, on: 26, look: 'laser' }); }
+    else { const v = rnd(g) < 0.5, n = g.sec > (g.easy ? 235 : 160) ? 2 : 1; for (let i = 0; i < n; i++) addHaz(g, { k: 'l', x: g.p.x + (i ? 58 : 0), y: g.p.y + (i ? 58 : 0), a: v ? Math.PI / 2 : 0, w: 9, warn: 74, on: 26, look: 'laser' }); }
   }
+  if (kind === 'tide' && g.sec > 16 && --g.hazT <= 0) { g.hazT = g.boss ? 900 : 620; tide(g, ((rnd(g) * 4) | 0) * Math.PI / 2); } // a wave from one side
+  if (kind === 'space' && g.sec > 30 && --g.hazT <= 0) { g.hazT = g.boss ? 900 : 640; const a = rnd(g) * TAU; addHaz(g, { k: 'c', x: g.p.x + Math.cos(a) * 105, y: g.p.y + Math.sin(a) * 90, r: 96, warn: 70, on: 230, look: 'well' }); }
   for (const h of g.haz) {
     h.t++;
+    if (h.look === 'tide') { wave2(g, h); continue; }
+    if (h.look === 'well') { well(g, h); continue; }
     if (h.look === 'wet') { if (h.t === 2) ev(g, 'water', h.x, h.y); continue; }
     if (h.look === 'fire') { if ((g.p.x - h.x) ** 2 + (g.p.y - h.y) ** 2 < (h.r + 3) ** 2) hurt(g); continue; }
     if (h.look === 'meteor' && h.t === h.warn) { gem(g, h.x, h.y, 3); g.shake = Math.max(g.shake, 5); }
-    if (h.t === h.warn) { ev(g, h.look === 'ice' ? 'ice' : h.look === 'slam' ? 'pound' : h.look === 'meteor' ? 'boom' : 'laser', h.x, h.y); if (h.look !== 'laser') fx(g, { k: h.look === 'ice' ? 'shatter' : h.look === 'meteor' ? 'boom' : 'pound', x: h.x, y: h.y, r: h.r, life: 18 }); }
+    if (h.look === 'blast' && h.t === h.warn && h.src && !h.src.dead) { h.src.dead = true; g.off++; gem(g, h.x, h.y, 2); }
+    if (h.t === h.warn && !h.soft) { ev(g, h.look === 'ice' ? 'ice' : h.look === 'slam' ? 'pound' : h.look === 'meteor' || h.look === 'blast' ? 'boom' : 'laser', h.x, h.y); if (h.look !== 'laser') fx(g, { k: h.look === 'ice' ? 'shatter' : h.look === 'meteor' || h.look === 'blast' ? 'boom' : 'pound', x: h.x, y: h.y, r: h.r, life: 18 }); }
     if (h.t < h.warn) { if (h.spin) h.a += h.spin * 0.5; continue; }
     if (h.spin) h.a += h.spin;
     if (h.own) { h.x = h.own.x; h.y = h.own.y; }
     const inside = (x, y, r) => { if (h.k === 'c') return (x - h.x) ** 2 + (y - h.y) ** 2 < (h.r + r) ** 2; const dx = x - h.x, dy = y - h.y, c = Math.cos(h.a), s = Math.sin(h.a), al = dx * c + dy * s; return Math.abs(-dx * s + dy * c) < h.w / 2 + r && (!h.half || (al > 0 && al < h.half)); };
+    if (h.soft) continue; // only a mark on the floor: the robot itself is the danger
     if (inside(g.p.x, g.p.y, 3)) hurt(g);
     if (!h.boss && h.t === h.warn) for (const e of [...g.en]) if (!e.dead && inside(e.x, e.y, e.r)) hit(g, e, h.look === 'meteor' ? 44 : 26, 'hazard');
   }
-  g.haz = g.haz.filter((h) => h.t < h.warn + h.on && !(h.own && h.own.dead));
+  g.haz = g.haz.filter((h) => h.t < h.warn + h.on && !(h.src && h.src.dead && h.t < h.warn) && !(h.own && h.own.dead));
   g.pools = g.haz.filter((h) => h.look === 'wet' && h.t >= h.warn); g.wet = g.pools.some((h) => (g.p.x - h.x) ** 2 + (g.p.y - h.y) ** 2 < h.r * h.r);
 }
 function addHaz(g, h) { g.haz.push({ t: 0, ...h }); }
+// beach: a wave runs over the whole view. It carries everybody along, robots much farther, and hurts nobody but robots
+function tide(g, a) { const R = Math.max(g.hw, g.hh) + 70; addHaz(g, { k: 't', x: g.p.x, y: g.p.y, a, R, warn: 80, on: Math.round((R * 2 + 150) / 3), look: 'tide' }); ev(g, 'warn'); }
+export const tideAt = (h) => -h.R + (h.t - h.warn) * 3;
+function wave2(g, h) {
+  tip(g, 'tide'); if (h.t < h.warn) return; const c = Math.cos(h.a), s = Math.sin(h.a), at = tideAt(h), p = g.p, over = (x, y) => Math.abs((x - h.x) * c + (y - h.y) * s - at) < 24;
+  if ((h.t - h.warn) % 24 === 1) ev(g, 'water');
+  if (p.fly <= 0 && over(p.x, p.y)) { p.x += c * 1.35; p.y += s * 1.35; }
+  for (const e of g.en) if (!e.dead && !(e.born > 0) && over(e.x, e.y)) { const k = e.kind === 'heavy' || e.kind === 'elite' ? 1 : 2.5; e.x += c * k; e.y += s * k; e.slow = Math.max(e.slow || 0, 50); if (h.t % 14 === 0) hit(g, e, 3 + g.sec * 0.02, 'hazard'); }
+  for (const q of g.gems) if (over(q.x, q.y)) { q.x += c * 1.35; q.y += s * 1.35; }
+}
+// space station: a black hole pulls everything in; only its middle hurts
+function well(g, h) {
+  tip(g, 'well'); if (h.t === 2) ev(g, 'warn'); if (h.t < h.warn) return; if (h.t % 26 === 0) ev(g, 'wind');
+  const pull = (o, k) => { const dx = h.x - o.x, dy = h.y - o.y, d = Math.hypot(dx, dy) || 1; if (d < h.r) { const u = Math.min(d, k * (0.35 + 0.65 * (1 - d / h.r))); o.x += dx / d * u; o.y += dy / d * u; } return d; };
+  if (g.p.fly <= 0 && pull(g.p, 0.82) < 12) hurt(g);
+  for (const e of g.en) if (!e.dead && !(e.born > 0) && pull(e, e.kind === 'heavy' || e.kind === 'elite' ? 0.5 : 1.5) < 16 && h.t % 10 === 0) hit(g, e, 7 + g.sec * 0.03, 'hazard');
+  for (const q of g.gems) pull(q, 0.7); for (const q of g.esh) pull(q, 0.6);
+}
+// amusement park: trampolines and bumper cars (the boss of the park calls cars too)
+function callCar(g, a, off, wait) { const R = Math.max(g.hw, g.hh) + 40, c = Math.cos(a), s = Math.sin(a), x = g.p.x - c * R - s * off, y = g.p.y - s * R + c * off; addHaz(g, { k: 'l', x, y, a, w: 22, half: R * 2, warn: wait, on: 1, look: 'mark', soft: true }); g.cars.push({ x, y, a, vx: c * C.CAR_V, vy: s * C.CAR_V, wait, life: Math.round(R * 2.1 / C.CAR_V), n: g.cars.length % 3 }); }
+function park(g) {
+  const p = g.p;
+  if (g.M.hazard === 'park') {
+    if (g.pads.length < 2 && --g.padT <= 0) { g.padT = C.PAD_EVERY; const a = rnd(g) * TAU; g.pads.push({ x: p.x + Math.cos(a) * 88, y: p.y + Math.sin(a) * 78, t: 0 }); }
+    if (!g.boss && --g.carT <= 0) { g.carT = Math.round(640 - Math.min(160, g.sec * 0.5)); const a = ((rnd(g) * 4) | 0) * Math.PI / 2, n = g.sec > 170 ? 2 : 1; for (let i = 0; i < n; i++) callCar(g, a, i ? (rnd(g) < 0.5 ? 54 : -54) : 0, 78 + i * 10); ev(g, 'warn'); }
+  }
+  for (const q of g.pads) { q.t++; tip(g, 'pad'); if (p.fly <= 0 && (q.x - p.x) ** 2 + (q.y - p.y) ** 2 < 200) { q.t = 1e6; const l = Math.hypot(p.fx, p.fy) || 1; p.fly = C.FLY; p.flx = p.fx / l * C.FLY_V; p.fly2 = p.fy / l * C.FLY_V; ev(g, 'spring'); fx(g, { k: 'puff', x: q.x, y: q.y, life: 16 }); } }
+  g.pads = g.pads.filter((q) => q.t < 1100 && Math.hypot(q.x - p.x, q.y - p.y) < 420);
+  for (const q of g.cars) {
+    if (q.wait > 0) { tip(g, 'car'); if (--q.wait === 0) ev(g, 'dash', q.x, q.y); continue; } q.life--; q.x += q.vx; q.y += q.vy;
+    if (p.fly <= 0 && (q.x - p.x) ** 2 + (q.y - p.y) ** 2 < 190) hurt(g);
+    for (const e of [...g.en]) if (!e.dead && (e.x - q.x) ** 2 + (e.y - q.y) ** 2 < (e.r + 12) ** 2 && e.car !== q) { e.car = q; hit(g, e, 24 + g.sec * 0.1, 'hazard', q.vx * 0.9 + (rnd(g) - 0.5) * 3, q.vy * 0.9 + (rnd(g) - 0.5) * 3); }
+  }
+  g.cars = g.cars.filter((q) => q.life > 0);
+}
+// space station: a pair of doors; stepping into one leads out of the other
+function gates(g) {
+  if (g.M.hazard !== 'space') return; const p = g.p;
+  if (!g.gate) { if (--g.gateT <= 0) { const a = rnd(g) * TAU, b = a + Math.PI + (rnd(g) - 0.5); g.gate = { t: 0, d: [{ x: p.x + Math.cos(a) * 72, y: p.y + Math.sin(a) * 64 }, { x: p.x + Math.cos(b) * 165, y: p.y + Math.sin(b) * 135 }] }; ev(g, 'build'); } return; }
+  const q = g.gate; q.t++; tip(g, 'gate');
+  if (q.t > 1000) { g.gate = null; g.gateT = 300; return; } if (q.t < 24) return;
+  const i = q.d.findIndex((o) => (o.x - p.x) ** 2 + (o.y - p.y) ** 2 < 170); if (i < 0) return;
+  const to = q.d[1 - i]; for (const o of q.d) { fx(g, { k: 'warp', x: o.x, y: o.y, life: 26 }); each(g, o.x, o.y, 62, (e) => { const a = Math.atan2(e.y - o.y, e.x - o.x); hit(g, e, 18 + g.sec * 0.08, 'hazard', Math.cos(a) * 4, Math.sin(a) * 4); e.slow = Math.max(e.slow || 0, 60); }); }
+  p.x = to.x; p.y = to.y; p.inv = Math.max(p.inv, 50); g.path = []; for (const id of g.team) { g.f[id].x = to.x; g.f[id].y = to.y; g.f[id].dash = null; }
+  g.gate = null; g.gateT = C.GATE_EVERY; ev(g, 'warp'); g.shake = 5;
+}
 
 // ---------- pickups, rescue, level up ----------
 function pickups(g) {
@@ -412,14 +475,14 @@ export function choose(g, i) {
 
 // ---------- bosses ----------
 function startBoss(g) {
-  const kind = g.endless ? g.bossN % 6 : g.M.boss, [x, y] = edge(g, -Math.PI / 2);
+  const kind = g.endless ? g.bossN % BOSS_SIZE.length : g.M.boss, [x, y] = edge(g, -Math.PI / 2);
   const hp = (g.endless ? 5200 * (1 + g.bossN * 0.75) : g.M.bossHp) * (g.easy ? C.EASY_HP : 1);
   g.bossN++; g.boss = { boss: true, kind, x, y, r: BOSS_SIZE[kind][0], h: BOSS_SIZE[kind][1], hp, max: hp, st: 'in', t: 0, fl: 0, stun: 0, n: 0, face: -1, z: 0, safe: true };
   for (const e of g.en) if (e.kind !== 'elite') { e.dead = true; fx(g, { k: 'pop', x: e.x, y: e.y - 6, life: 18 }); gem(g, e.x, e.y, 1); }
-  g.esh = []; g.haz = []; g.say = { k: 'boss', t: 170 }; ev(g, 'bossin'); g.shake = 14;
+  g.esh = []; g.haz = []; g.cars = []; g.say = { k: 'boss', t: 170 }; ev(g, 'bossin'); g.shake = 14;
 }
 function bossDown(g, b) {
-  b.dead = true; g.off++; g.shake = 22; g.esh = []; g.haz = []; ev(g, 'bossdown');
+  b.dead = true; g.off++; g.shake = 22; g.esh = []; g.haz = []; g.cars = []; b.fakes = null; b.sink = 0; b.fade = 0; ev(g, 'bossdown');
   for (let i = 0; i < 9; i++) fx(g, { k: 'boom', x: b.x + (rnd(g) - 0.5) * 50, y: b.y - 14 + (rnd(g) - 0.5) * 40, r: 18 + rnd(g) * 16, life: 18, t: -i * 7 });
   if (g.endless) { g.boss = null; g.items.push({ k: 'gift', x: b.x, y: b.y, t: 0 }, { k: 'snack', x: b.x + 18, y: b.y, t: 0 }); for (let i = 0; i < 12; i++) gem(g, b.x + (rnd(g) - 0.5) * 60, b.y + (rnd(g) - 0.5) * 60, 5); return; }
   for (const e of g.en) { e.dead = true; fx(g, { k: 'pop', x: e.x, y: e.y - 6, life: 20 }); }
@@ -466,6 +529,54 @@ function boss(g) {
       if (b.t >= 36 + (k - 1) * gap + 58) { b.z = 0; b.air = false; b.stun = 100; go('dizzy'); }
     } else if (b.st === 'rain') { if (b.t === 10) { const n = rage ? 7 : 5; for (let i = 0; i < n; i++) addHaz(g, { k: 'c', x: p.x + (i ? (rnd(g) - 0.5) * 190 : 0), y: p.y + (i ? (rnd(g) - 0.5) * 170 : 0), r: 23, warn: 66 + i * 13, on: 6, look: 'meteor', boss: true }); ev(g, 'warn'); } if (b.t > 140) go('walk'); }
     else if (b.st === 'rush') { if (b.t === 1) { b.a = a; addHaz(g, { k: 'l', x: b.x, y: b.y, a, w: 24, half: 280, warn: 46, on: 1, look: 'mark', boss: true, soft: true }); ev(g, 'warn'); } if (b.t > 46) { b.x += Math.cos(b.a) * 5; b.y += Math.sin(b.a) * 5; if (b.t % 8 === 0) addHaz(g, { k: 'c', x: b.x, y: b.y, r: 9, warn: 0, on: 90, look: 'fire', boss: true }); } if (b.t > 100) { b.stun = 95; go('dizzy'); } }
+    else if (b.st === 'dizzy' && b.t > 100) go('walk');
+  } else if (b.kind === 6) { // sand castle robot: digs and jumps out below the player, throws sand, calls a wave
+    if (b.st === 'walk') { walk(0.52 * sp); if (b.t > (rage ? 58 : 82)) go(['dig', 'throw', 'wave'][b.n++ % 3]); }
+    else if (b.st === 'dig') {
+      const k = rage ? 3 : 2, L = 118, u = (b.t - 1) % L, i = Math.floor((b.t - 1) / L);
+      if (b.t === 1) { b.air = true; ev(g, 'water'); }
+      if (i < k) {
+        b.sink = u < 18 ? u / 18 : u < 100 ? 1 : Math.max(0, 1 - (u - 100) / 5);
+        if (u >= 18 && u < 62) { walk(1.75 * sp); if (u % 6 === 0) fx(g, { k: 'puff', x: b.x, y: b.y, life: 14 }); }
+        if (u === 62) { addHaz(g, { k: 'c', x: b.x, y: b.y, r: 35, warn: 40, on: 5, look: 'slam', boss: true }); ev(g, 'warn'); }
+        if (u === 102) { g.shake = 11; const n = rage ? 9 : 7; for (let j = 0; j < n; j++) eshot(g, b.x, b.y - 6, (j + i * 0.5) / n * TAU, 1.1 * sp, 'sand'); }
+      } else { b.sink = 0; b.air = false; b.stun = 105; go('dizzy'); }
+    }
+    else if (b.st === 'throw') { if (b.t % 30 === 16) { const n = rage ? 6 : 4; for (let i = 0; i < n; i++) eshot(g, b.x, b.y - 14, a + (i - (n - 1) / 2) * 0.27, 1.4 * sp, 'sand'); ev(g, 'throw'); } if (b.t > (rage ? 118 : 90)) go('walk'); }
+    else if (b.st === 'wave') { if (b.t === 1) tide(g, Math.round(a / (Math.PI / 2)) * Math.PI / 2); if (b.t === 74) { const n = rage ? 13 : 10; for (let i = 0; i < n; i++) eshot(g, b.x, b.y - 14, i / n * TAU, 1.15 * sp, 'sand'); ev(g, 'throw'); } if (b.t > 130) go('walk'); }
+    else if (b.st === 'dizzy' && b.t > 105) go('walk');
+  } else if (b.kind === 7) { // claw machine: the claw follows and drops, prize capsules, bumper cars
+    if (b.st === 'walk') { walk(0.5 * sp); if (b.t > (rage ? 55 : 80)) go(['claw', 'caps', 'cars'][b.n++ % 3]); }
+    else if (b.st === 'claw') {
+      const k = rage ? 4 : 3, L = 80, u = (b.t - 1) % L, i = Math.floor((b.t - 1) / L); if (b.t === 1) { b.cx = b.x; b.cy = b.y; ev(g, 'tick'); }
+      if (i < k) {
+        if (u < 42) { const ex = p.x + p.fx * 12 - b.cx, ey = p.y + p.fy * 12 - b.cy, l = Math.hypot(ex, ey) || 1, v = Math.min(l, 2.5 * sp); b.cx += ex / l * v; b.cy += ey / l * v; b.cz = 1; }
+        if (u === 42) { addHaz(g, { k: 'c', x: b.cx, y: b.cy, r: 29, warn: 30, on: 5, look: 'slam', boss: true }); ev(g, 'warn'); }
+        if (u >= 60) b.cz = u < 72 ? 1 - (u - 60) / 12 : Math.min(1, (u - 72) / 8); if (u === 72) g.shake = 9;
+      } else { b.cz = 0; b.stun = 105; go('dizzy'); }
+    }
+    else if (b.st === 'caps') { if (b.t === 20 || b.t === 52 || (rage && b.t === 84)) { const n = rage ? 12 : 10; for (let i = 0; i < n; i++) eshot(g, b.x, b.y - 18, (i + b.t / 64) / n * TAU, (b.t === 52 ? 1.35 : 0.95) * sp, 'cap'); ev(g, 'throw'); } if (b.t > (rage ? 125 : 95)) go('walk'); }
+    else if (b.st === 'cars') { if (b.t === 1) { const n = rage ? 4 : 3, q = ((rnd(g) * 4) | 0) * Math.PI / 2; for (let i = 0; i < n; i++) callCar(g, q, (i - (n - 1) / 2) * 60, 74 + i * 12); ev(g, 'warn'); } if (b.t > 135) go('walk'); }
+    else if (b.st === 'dizzy' && b.t > 105) { b.cx = undefined; go('walk'); }
+  } else if (b.kind === 8) { // space captain: jumps through space, copies itself, opens a black hole
+    if (b.st === 'walk') { walk(0.6 * sp); if (b.t > (rage ? 50 : 74)) go(['blink', 'copy', 'hole'][b.n++ % 3]); }
+    else if (b.st === 'blink') {
+      const k = rage ? 4 : 3, L = 74, u = (b.t - 1) % L, i = Math.floor((b.t - 1) / L); if (b.t === 1) { b.air = true; ev(g, 'warp'); }
+      if (i < k) {
+        b.fade = u < 14 ? u / 14 : u < 52 ? 1 : Math.max(0, 1 - (u - 52) / 6);
+        if (u === 15) { const q = rnd(g) * TAU; b.x = p.x + p.fx * 10 + Math.cos(q) * 34; b.y = p.y + p.fy * 10 + Math.sin(q) * 30; addHaz(g, { k: 'c', x: b.x, y: b.y, r: 30, warn: 40, on: 5, look: 'slam', boss: true }); ev(g, 'tick'); }
+        if (u === 55) { g.shake = 9; ev(g, 'warp'); const n = rage ? 9 : 7; for (let j = 0; j < n; j++) eshot(g, b.x, b.y - 8, (j + i * 0.5) / n * TAU, 1.12 * sp); }
+      } else { b.fade = 0; b.air = false; b.stun = 100; go('dizzy'); }
+    }
+    else if (b.st === 'copy') {
+      const k = rage ? 3 : 2;
+      if (b.t === 1) { b.air = true; ev(g, 'warp'); } if (b.t < 16) b.fade = b.t / 16;
+      if (b.t === 16) { const q = rnd(g) * TAU, at = (i) => ({ x: p.x + Math.cos(q + i * 2.094) * 92, y: p.y + Math.sin(q + i * 2.094) * 80 }), m = at(0); b.x = m.x; b.y = m.y; b.fakes = [at(1), at(2)]; }
+      if (b.t > 16 && b.t <= 30) { b.fade = Math.max(0, 1 - (b.t - 16) / 14); if (b.t === 30) b.air = false; }
+      for (let i = 0; i < k; i++) if (b.t === 44 + i * 84) { for (const o of [b, ...(b.fakes || [])]) addHaz(g, { k: 'l', x: o.x, y: o.y - 6, a: Math.atan2(p.y - o.y + 6, p.x - o.x), w: 9, half: 280, warn: 56, on: 14, look: 'laser', boss: true }); ev(g, 'warn'); }
+      if (b.t > 44 + k * 84) { for (const o of b.fakes || []) fx(g, { k: 'puff', x: o.x, y: o.y - 10, life: 18 }); b.fakes = null; b.stun = 95; go('dizzy'); }
+    }
+    else if (b.st === 'hole') { if (b.t === 1) addHaz(g, { k: 'c', x: p.x + Math.cos(a) * 60, y: p.y + Math.sin(a) * 60, r: 100, warn: 66, on: 170, look: 'well' }); if (b.t > 70 && b.t % 44 === 0) { const n = rage ? 11 : 8; for (let i = 0; i < n; i++) eshot(g, b.x, b.y - 14, (i + b.t / 88) / n * TAU, 1.1 * sp); ev(g, 'laser'); } if (b.t > 225) go('walk'); }
     else if (b.st === 'dizzy' && b.t > 100) go('walk');
   } else { // runaway star machine: turning beams, bolt rings, helpers
     if (b.st === 'walk') { if (d > 70) walk(0.45 * sp); if (b.t > (rage ? 60 : 85)) go(['beam', 'ring', 'call'][b.n++ % 3]); }
