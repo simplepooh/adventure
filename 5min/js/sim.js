@@ -1,5 +1,5 @@
 // Deterministic fixed-step simulation. No drawing, no sound: things to show or play go to g.ev and g.fx.
-import { C, SKILL, PASSIVE, CAPE_T, ENEMY, MAPS, FRIENDS, MAX_LV } from './data.js?v=a74afdca';
+import { C, SKILL, PASSIVE, CAPE_T, ENEMY, MAPS, FRIENDS, MAX_LV, BOSS_SIZE } from './data.js?v=3f026044';
 
 const TAU = Math.PI * 2;
 export function rnd(g) { g.seed = (Math.imul(g.seed, 1664525) + 1013904223) >>> 0; return g.seed / 4294967296; }
@@ -14,8 +14,9 @@ export function newGame(o = {}) {
     hw: o.hw || 190, hh: o.hh || 108,
     p: { x: 0, y: 0, fx: 1, fy: 0, face: 1, moving: false, hp: hearts, maxHp: hearts, inv: 0, dist: 0, cape: 0, revive: easy ? 1 : 0 },
     path: [], team: [start], f: {}, pas: {}, baton: 0, xp: 0, lv: 1, need: C.XP0, ups: 0, choices: null, rerolls: C.REROLLS,
-    en: [], gems: [], items: [], shots: [], esh: [], gad: [], haz: [], fx: [], num: [], ev: [], cage: null, cageN: 0, eliteN: 0, evN: 0,
+    pools: [], en: [], gems: [], items: [], shots: [], esh: [], gad: [], haz: [], fx: [], num: [], ev: [], cage: null, cageN: 0, eliteN: 0, evN: 0,
     boss: null, bossN: 0, off: 0, hits: 0, id: 1, winT: 0, loseT: 0, shake: 0, hazT: 600, dmgBy: {},
+    dol: null, dolFound: false, calm: 0, lamp: null, lampT: 900, lit: 0, vx: 0, vy: 0, wet: false,
   };
   for (const k in PASSIVE) g.pas[k] = 0;
   g.f[start] = mkFriend(0, 0);
@@ -94,7 +95,7 @@ export function update(g, inp) {
   if (g.pas.cape > 0 && p.cape > 0) { p.cape--; if (p.cape === 0) ev(g, 'ready'); }
   skills(g); shots(g); gadgets(g);
   plan(g); enemies(g); if (g.boss) boss(g);
-  enemyShots(g); hazards(g); pickups(g); cage(g); fxStep(g);
+  enemyShots(g); hazards(g); pickups(g); cage(g); doldori(g); lamps(g); fxStep(g);
   if (g.shake > 0) g.shake--;
   if (g.en.some((e) => e.dead)) g.en = g.en.filter((e) => !e.dead);
   if (g.ups > 0 && !g.choices && g.state === 'play') roll(g);
@@ -103,11 +104,12 @@ export function update(g, inp) {
 function move(g, inp) {
   const p = g.p; let mx = inp.mx || 0, my = inp.my || 0; const m = Math.hypot(mx, my);
   if (m > 1) { mx /= m; my /= m; }
-  p.moving = m > 0.15;
+  const s = C.SPEED * (1 + 0.08 * g.pas.shoes), push2 = m > 0.15, grip = g.wet ? 0.045 : 1; // wet floor: slow to start, slow to stop
+  g.vx += ((push2 ? mx * s : 0) - g.vx) * grip; g.vy += ((push2 ? my * s : 0) - g.vy) * grip;
+  const v = Math.hypot(g.vx, g.vy); p.moving = push2 || v > 0.2;
   if (p.moving) {
-    const s = C.SPEED * (1 + 0.08 * g.pas.shoes);
-    p.x += mx * s; p.y += my * s; p.dist += s * Math.min(1, m);
-    p.fx = mx / Math.min(1, m); p.fy = my / Math.min(1, m); if (Math.abs(mx) > 0.12) p.face = mx > 0 ? 1 : -1;
+    p.x += g.vx; p.y += g.vy; p.dist += push2 ? s * Math.min(1, m) : 0;
+    if (push2) { p.fx = mx / Math.min(1, m); p.fy = my / Math.min(1, m); } if (push2 && Math.abs(mx) > 0.12) p.face = mx > 0 ? 1 : -1;
     const l = g.path[0];
     if (!l || (l.x - p.x) ** 2 + (l.y - p.y) ** 2 >= 4) { g.path.unshift({ x: p.x, y: p.y }); if (g.path.length > 60) g.path.pop(); }
   }
@@ -260,7 +262,7 @@ function enemies(g) {
   for (const e of g.en) {
     if (e.dead) continue; e.t++; if (e.fl > 0) e.fl--;
     if (e.born > 0) { e.born--; continue; }
-    const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1; let s = e.spd; if (e.slow > 0) { e.slow--; s *= 0.5; }
+    const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1; let s = e.spd; if (e.slow > 0) { e.slow--; s *= 0.5; } if (g.calm > 0) s *= C.CALM;
     let vx = dx / d * s, vy = dy / d * s;
     if (e.kind === 'drone' && e.vx !== undefined) { vx = e.vx * s; vy = e.vy * s; if (--e.life <= 0) { e.dead = true; continue; } }
     else if (e.kind === 'hop') { const c = e.t % 70; if (c < 38) { vx = vy = 0; e.z = 0; } else e.z = Math.sin((c - 38) / 32 * Math.PI) * 10; }
@@ -268,6 +270,7 @@ function enemies(g) {
       if (d < 96) { vx = -vx * 0.5; vy = -vy * 0.5; } else if (d < 122) { vx = vy = 0; }
       if (e.t % 170 === 0 && d < 190) { eshot(g, e.x, e.y - 8, Math.atan2(p.y - e.y, p.x - e.x), 1.15); e.act = 14; } if (e.act > 0) e.act--;
     }
+    if (g.pools.length && g.pools.some((h) => (e.x - h.x) ** 2 + (e.y - h.y) ** 2 < h.r * h.r)) { e.sx = (e.sx || 0) + (vx * 1.25 - (e.sx || 0)) * 0.05; e.sy = (e.sy || 0) + (vy * 1.25 - (e.sy || 0)) * 0.05; vx = e.sx; vy = e.sy; e.kx *= 1.12; e.ky *= 1.12; } else if (e.sx) { e.sx = e.sy = 0; }
     e.x += vx + e.kx; e.y += vy + e.ky; e.kx *= 0.8; e.ky *= 0.8; if (Math.abs(vx) > 0.05) e.face = vx > 0 ? 1 : -1;
     if (e.kind !== 'drone') { // keep robots apart
       const cx = (e.x / cell) | 0, cy = (e.y / cell) | 0;
@@ -280,7 +283,8 @@ function enemies(g) {
 function eshot(g, x, y, a, v, k = 'bolt') { if (g.esh.length < 160) g.esh.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, k }); }
 function enemyShots(g) {
   const p = g.p;
-  for (const s of g.esh) { s.t++; s.x += s.vx; s.y += s.vy; if ((s.x - p.x) ** 2 + (s.y - p.y + 6) ** 2 < 56) { if (hurt(g)) s.dead = true; } }
+  const c = g.calm > 0 ? 0.5 : 1;
+  for (const s of g.esh) { s.t++; s.x += s.vx * c; s.y += s.vy * c; if ((s.x - p.x) ** 2 + (s.y - p.y + 6) ** 2 < 56) { if (hurt(g)) s.dead = true; } }
   g.esh = g.esh.filter((s) => !s.dead && s.t < 300);
 }
 export function hurt(g) {
@@ -299,22 +303,31 @@ function clearAll(g, dmg) { g.shake = 12; g.esh = []; fx(g, { k: 'flash', x: g.p
 // ---------- hazards: warned circles and lines hurt robots too ----------
 function hazards(g) {
   const kind = g.M.hazard;
-  if (kind && g.sec > 25 && --g.hazT <= 0) {
+  if (kind === 'water' && g.sec > 20 && --g.hazT <= 0) { // sprinklers: wet floor for a while, no damage
+    g.hazT = 560; const n = g.sec > 150 ? 3 : 2; for (let i = 0; i < n; i++) addHaz(g, { k: 'c', x: g.p.x + (i ? (rnd(g) - 0.5) * 210 : g.p.fx * 40), y: g.p.y + (i ? (rnd(g) - 0.5) * 190 : g.p.fy * 40), r: 46 + rnd(g) * 16, warn: 60 + i * 14, on: 430, look: 'wet' });
+  } else if (kind === 'meteor' && g.sec > 20 && --g.hazT <= 0) { // falling stars: some near the player, the others into the crowd
+    g.hazT = g.boss ? 420 : Math.round(250 - Math.min(90, g.sec * 0.3)); const n = g.boss ? 2 : g.sec > 170 ? 4 : 3;
+    for (let i = 0; i < n; i++) { const e = i ? g.en[(rnd(g) * g.en.length) | 0] : null, near = e && Math.abs(e.x - g.p.x) < g.hw && Math.abs(e.y - g.p.y) < g.hh; addHaz(g, { k: 'c', x: near ? e.x : g.p.x + g.p.fx * 30 + (rnd(g) - 0.5) * 60, y: near ? e.y : g.p.y + g.p.fy * 30 + (rnd(g) - 0.5) * 60, r: 24, warn: 70 + i * 10, on: 6, look: 'meteor' }); }
+  } else if ((kind === 'icicle' || kind === 'laser') && g.sec > 25 && --g.hazT <= 0) {
     g.hazT = Math.round((kind === 'icicle' ? 400 : 450) - Math.min(130, g.sec * 0.4));
     if (kind === 'icicle') { const n = g.sec > 180 ? 3 : 2; for (let i = 0; i < n; i++) addHaz(g, { k: 'c', x: g.p.x + (i ? (rnd(g) - 0.5) * 150 : g.p.fx * 26), y: g.p.y + (i ? (rnd(g) - 0.5) * 130 : g.p.fy * 26), r: 21, warn: 66 + i * 9, on: 8, look: 'ice' }); }
     else { const v = rnd(g) < 0.5, n = g.sec > 160 ? 2 : 1; for (let i = 0; i < n; i++) addHaz(g, { k: 'l', x: g.p.x + (i ? 58 : 0), y: g.p.y + (i ? 58 : 0), a: v ? Math.PI / 2 : 0, w: 9, warn: 74, on: 26, look: 'laser' }); }
   }
   for (const h of g.haz) {
     h.t++;
-    if (h.t === h.warn) { ev(g, h.look === 'ice' ? 'ice' : h.look === 'slam' ? 'pound' : 'laser', h.x, h.y); if (h.look !== 'laser') fx(g, { k: h.look === 'ice' ? 'shatter' : 'pound', x: h.x, y: h.y, r: h.r, life: 18 }); }
+    if (h.look === 'wet') { if (h.t === 2) ev(g, 'water', h.x, h.y); continue; }
+    if (h.look === 'fire') { if ((g.p.x - h.x) ** 2 + (g.p.y - h.y) ** 2 < (h.r + 3) ** 2) hurt(g); continue; }
+    if (h.look === 'meteor' && h.t === h.warn) { gem(g, h.x, h.y, 3); g.shake = Math.max(g.shake, 5); }
+    if (h.t === h.warn) { ev(g, h.look === 'ice' ? 'ice' : h.look === 'slam' ? 'pound' : h.look === 'meteor' ? 'boom' : 'laser', h.x, h.y); if (h.look !== 'laser') fx(g, { k: h.look === 'ice' ? 'shatter' : h.look === 'meteor' ? 'boom' : 'pound', x: h.x, y: h.y, r: h.r, life: 18 }); }
     if (h.t < h.warn) { if (h.spin) h.a += h.spin * 0.5; continue; }
     if (h.spin) h.a += h.spin;
     if (h.own) { h.x = h.own.x; h.y = h.own.y; }
     const inside = (x, y, r) => { if (h.k === 'c') return (x - h.x) ** 2 + (y - h.y) ** 2 < (h.r + r) ** 2; const dx = x - h.x, dy = y - h.y, c = Math.cos(h.a), s = Math.sin(h.a), al = dx * c + dy * s; return Math.abs(-dx * s + dy * c) < h.w / 2 + r && (!h.half || (al > 0 && al < h.half)); };
     if (inside(g.p.x, g.p.y, 3)) hurt(g);
-    if (!h.boss && h.t === h.warn) for (const e of [...g.en]) if (!e.dead && inside(e.x, e.y, e.r)) hit(g, e, 26, 'hazard');
+    if (!h.boss && h.t === h.warn) for (const e of [...g.en]) if (!e.dead && inside(e.x, e.y, e.r)) hit(g, e, h.look === 'meteor' ? 44 : 26, 'hazard');
   }
   g.haz = g.haz.filter((h) => h.t < h.warn + h.on && !(h.own && h.own.dead));
+  g.pools = g.haz.filter((h) => h.look === 'wet' && h.t >= h.warn); g.wet = g.pools.some((h) => (g.p.x - h.x) ** 2 + (g.p.y - h.y) ** 2 < h.r * h.r);
 }
 function addHaz(g, h) { g.haz.push({ t: 0, ...h }); }
 
@@ -350,6 +363,31 @@ function cage(g) {
     push(g, 70, 4); g.items.push({ k: 'snack', x: c.x + 12, y: c.y + 6, t: 0 }); g.cage = null;
   }
 }
+// ---------- 돌도리: hides once per run, then rides on the leader's head and calms every robot ----------
+function doldori(g) {
+  const p = g.p;
+  if (g.calm > 0) g.calm--;
+  if (!g.dol) { if (g.sec >= C.DOL_AT && !g.dolFound && !g.boss) { g.dol = { st: 'hide', t: 0 }; place(g, rnd(g) * TAU, 185); g.say = { k: 'dolHint', t: 170 }; ev(g, 'chirp'); } return; }
+  const d = g.dol; d.t++;
+  if (d.st === 'hide') {
+    const q = Math.hypot(d.x - p.x, d.y - p.y);
+    if (q > 430) place(g, Math.atan2(p.fy, p.fx) + (rnd(g) - 0.5) * 1.6, 210); // left far behind: he turns up ahead
+    if (d.t % 420 === 0) { d.ping = 90; ev(g, 'chirp'); } if (d.ping > 0) d.ping--;
+    if (q < C.DOL_R) { d.st = 'out'; d.t = 0; d.x0 = d.x; d.y0 = d.y; g.dolFound = true; g.say = { k: 'dolFound', t: 160 }; ev(g, 'join'); fx(g, { k: 'baton', x: d.x, y: d.y - 4, life: 30 }); }
+  } else if (d.st === 'out') { const u = Math.min(1, d.t / 34); d.x = d.x0 + (p.x - d.x0) * u; d.y = d.y0 + (p.y - d.y0) * u; d.z = Math.sin(u * Math.PI) * 26 + u * 24; if (u >= 1) { d.st = 'ride'; d.t = 0; d.cd = 240; } }
+  else if (d.cd > 0) d.cd--;
+  else { let n = g.boss && !g.boss.dead ? 6 : 0; for (const e of g.en) if (Math.abs(e.x - p.x) < g.hw && Math.abs(e.y - p.y) < g.hh) n++; if (n >= 6) { d.cd = C.DOL_CD; d.act = 60; g.calm = C.DOL_CALM; g.say = { k: 'calm', t: 100 }; ev(g, 'calm'); fx(g, { k: 'calm', x: p.x, y: p.y, life: 40 }); } }
+  if (d.act > 0) d.act--;
+}
+function place(g, a, r) { g.dol.x = g.p.x + Math.cos(a) * r; g.dol.y = g.p.y + Math.sin(a) * r; }
+// night map: a lamp switch turns the light on for a while and dazzles the robots
+function lamps(g) {
+  if (g.M.hazard !== 'dark') return; if (g.lit > 0) g.lit--;
+  if (!g.lamp) { if (--g.lampT <= 0) { const a = rnd(g) * TAU; g.lamp = { x: g.p.x + Math.cos(a) * 105, y: g.p.y + Math.sin(a) * 90, t: 0 }; ev(g, 'tick'); } return; }
+  const l = g.lamp; l.t++;
+  if (Math.hypot(l.x - g.p.x, l.y - g.p.y) > 380) { g.lamp = null; g.lampT = 200; return; }
+  if ((l.x - g.p.x) ** 2 + (l.y - g.p.y) ** 2 < 260) { g.lamp = null; g.lampT = C.LAMP_EVERY; g.lit = C.LIT; g.say = { k: 'lamp', t: 110 }; ev(g, 'found'); fx(g, { k: 'flash', x: l.x, y: l.y, life: 14 }); for (const e of g.en) e.slow = Math.max(e.slow || 0, 150); }
+}
 export function options(g) {
   const pool = [];
   for (const id of g.team) if (g.f[id].lv < MAX_LV) pool.push({ k: 'f', id, lv: g.f[id].lv + 1, w: g.f[id].lv === MAX_LV - 1 ? 4 : 3 });
@@ -374,9 +412,9 @@ export function choose(g, i) {
 
 // ---------- bosses ----------
 function startBoss(g) {
-  const kind = g.endless ? g.bossN % 3 : g.M.boss, [x, y] = edge(g, -Math.PI / 2);
+  const kind = g.endless ? g.bossN % 6 : g.M.boss, [x, y] = edge(g, -Math.PI / 2);
   const hp = (g.endless ? 5200 * (1 + g.bossN * 0.75) : g.M.bossHp) * (g.easy ? C.EASY_HP : 1);
-  g.bossN++; g.boss = { boss: true, kind, x, y, r: kind === 2 ? 24 : 19, h: kind === 2 ? 38 : 30, hp, max: hp, st: 'in', t: 0, fl: 0, stun: 0, n: 0, face: -1, z: 0, safe: true };
+  g.bossN++; g.boss = { boss: true, kind, x, y, r: BOSS_SIZE[kind][0], h: BOSS_SIZE[kind][1], hp, max: hp, st: 'in', t: 0, fl: 0, stun: 0, n: 0, face: -1, z: 0, safe: true };
   for (const e of g.en) if (e.kind !== 'elite') { e.dead = true; fx(g, { k: 'pop', x: e.x, y: e.y - 6, life: 18 }); gem(g, e.x, e.y, 1); }
   g.esh = []; g.haz = []; g.say = { k: 'boss', t: 170 }; ev(g, 'bossin'); g.shake = 14;
 }
@@ -405,6 +443,30 @@ function boss(g) {
       const u = b.t / 58; b.z = Math.sin(Math.min(1, u) * Math.PI) * 84; b.x = b.x0 + (b.x1 - b.x0) * Math.min(1, u); b.y = b.y0 + (b.y1 - b.y0) * Math.min(1, u);
       if (u >= 1) { b.z = 0; b.air = false; g.shake = 12; const n = rage ? 10 : 8; for (let i = 0; i < n; i++) eshot(g, b.x, b.y - 4, (i + 0.5) / n * TAU, 1.1 * sp, 'snow'); b.j = (b.j || 0) + 1; if (rage && b.j % 2) go('jump'); else { b.stun = 90; go('dizzy'); } } }
     else if (b.st === 'dizzy' && b.t > 90) go('walk');
+  } else if (b.kind === 3) { // sprinkler: water spirals, then a slide over the wet floor
+    if (b.st === 'walk') { walk(0.5 * sp); if (b.t > (rage ? 55 : 80)) go(b.n++ % 2 ? 'splash' : 'spray'); }
+    else if (b.st === 'spray') { if (b.t > 20 && b.t % (rage ? 9 : 11) === 0) { const k = rage ? 4 : 3; for (let i = 0; i < k; i++) eshot(g, b.x, b.y - 16, b.t * 0.045 * (b.n % 4 < 2 ? 1 : -1) + i / k * TAU, 1.12 * sp, 'drop'); if (b.t % 3 === 0) ev(g, 'water'); } if (b.t > 170) go('walk'); }
+    else if (b.st === 'splash') { if (b.t === 1) for (let i = 0; i < 3; i++) addHaz(g, { k: 'c', x: p.x + (i ? (rnd(g) - 0.5) * 150 : 0), y: p.y + (i ? (rnd(g) - 0.5) * 130 : 0), r: 48, warn: 34, on: 330, look: 'wet' }); if (b.t === 44) { b.a = a; addHaz(g, { k: 'l', x: b.x, y: b.y, a, w: 26, half: 260, warn: 46, on: 1, look: 'mark', boss: true, soft: true }); ev(g, 'warn'); } if (b.t > 90) { go('slide'); ev(g, 'dash'); } }
+    else if (b.st === 'slide') { b.x += Math.cos(b.a) * 4.7; b.y += Math.sin(b.a) * 4.7; b.face = Math.cos(b.a) > 0 ? 1 : -1; if (b.t % 7 === 0) { eshot(g, b.x, b.y - 6, b.a + 1.57, 0.8, 'drop'); eshot(g, b.x, b.y - 6, b.a - 1.57, 0.8, 'drop'); } if (b.t > 54) { b.stun = 105; go('dizzy'); g.shake = 8; ev(g, 'pound'); } }
+    else if (b.st === 'dizzy' && b.t > 105) go('walk');
+  } else if (b.kind === 4) { // giant vacuum cleaner: pulls everything in, then bursts
+    if (b.st === 'walk') { walk(0.62 * sp); if (b.t > (rage ? 70 : 95)) go(b.n++ % 2 ? 'dust' : 'suck'); }
+    else if (b.st === 'suck') {
+      if (b.t === 1) ev(g, 'warn'); if (b.t % 14 === 0 && b.t > 40) ev(g, 'wind');
+      if (b.t > 40) { const f = (g.easy ? 0.6 : 0.74) * Math.min(1, (b.t - 40) / 30); p.x -= dx / d * f; p.y -= dy / d * f; for (const q of g.gems) { q.x += (b.x - q.x) * 0.012; q.y += (b.y - q.y) * 0.012; } for (const e of g.en) if (e.kind !== 'elite') { const ex = b.x - e.x, ey = b.y - e.y, l = Math.hypot(ex, ey) || 1; if (l < 190) { e.x += ex / l * 1.5; e.y += ey / l * 1.5; if (l < 16) { e.dead = true; g.off++; fx(g, { k: 'puff', x: e.x, y: e.y, life: 14 }); gem(g, e.x, e.y, ENEMY[e.kind].xp); } } } }
+      if (b.t > 200) { const n = rage ? 16 : 12; for (let i = 0; i < n; i++) eshot(g, b.x, b.y - 10, i / n * TAU, 1.15 * sp, 'dust'); g.shake = 10; ev(g, 'boom'); b.stun = 115; go('dizzy'); }
+    } else if (b.st === 'dust') { if (b.t % 34 === 18) { const n = rage ? 6 : 4; for (let i = 0; i < n; i++) eshot(g, b.x, b.y - 10, a + (i - (n - 1) / 2) * 0.27, 1.4 * sp, 'dust'); ev(g, 'throw'); } if (b.t > 110) { if (rage) for (let i = 0; i < 4; i++) spawn(g, 'mini', b.x + (i - 1.5) * 14, b.y + 12); go('walk'); } }
+    else if (b.st === 'dizzy' && b.t > 115) go('walk');
+  } else if (b.kind === 5) { // broken rocket: jumps, falling stars, flaming rush
+    if (b.st === 'walk') { walk(0.55 * sp); if (b.t > (rage ? 50 : 75)) go(['launch', 'rain', 'rush'][b.n++ % 3]); }
+    else if (b.st === 'launch') {
+      const k = rage ? 4 : 3, gap = 64; if (b.t === 1) { b.air = true; ev(g, 'spring'); }
+      for (let i = 0; i < k; i++) if (b.t === 36 + i * gap) { b.x1 = p.x + p.fx * 18; b.y1 = p.y + p.fy * 18; addHaz(g, { k: 'c', x: b.x1, y: b.y1, r: 32, warn: 56, on: 6, look: 'slam', boss: true }); }
+      const u = b.t < 36 ? b.t / 36 : 1 - Math.max(0, ((b.t - 36) % gap) - 42) / 14; b.z = 210 * Math.max(0, Math.min(1, u)); if (b.t >= 36) { b.x = b.x1; b.y = b.y1; if ((b.t - 36) % gap === 56) { g.shake = 10; const n = rage ? 7 : 6; for (let i = 0; i < n; i++) eshot(g, b.x, b.y - 4, i / n * TAU + 0.2, 1 * sp); } if ((b.t - 36) % gap > 56) b.z = 0; }
+      if (b.t >= 36 + (k - 1) * gap + 58) { b.z = 0; b.air = false; b.stun = 100; go('dizzy'); }
+    } else if (b.st === 'rain') { if (b.t === 10) { const n = rage ? 7 : 5; for (let i = 0; i < n; i++) addHaz(g, { k: 'c', x: p.x + (i ? (rnd(g) - 0.5) * 190 : 0), y: p.y + (i ? (rnd(g) - 0.5) * 170 : 0), r: 23, warn: 66 + i * 13, on: 6, look: 'meteor', boss: true }); ev(g, 'warn'); } if (b.t > 140) go('walk'); }
+    else if (b.st === 'rush') { if (b.t === 1) { b.a = a; addHaz(g, { k: 'l', x: b.x, y: b.y, a, w: 24, half: 280, warn: 46, on: 1, look: 'mark', boss: true, soft: true }); ev(g, 'warn'); } if (b.t > 46) { b.x += Math.cos(b.a) * 5; b.y += Math.sin(b.a) * 5; if (b.t % 8 === 0) addHaz(g, { k: 'c', x: b.x, y: b.y, r: 9, warn: 0, on: 90, look: 'fire', boss: true }); } if (b.t > 100) { b.stun = 95; go('dizzy'); } }
+    else if (b.st === 'dizzy' && b.t > 100) go('walk');
   } else { // runaway star machine: turning beams, bolt rings, helpers
     if (b.st === 'walk') { if (d > 70) walk(0.45 * sp); if (b.t > (rage ? 60 : 85)) go(['beam', 'ring', 'call'][b.n++ % 3]); }
     else if (b.st === 'beam') { const on = 230; if (b.t === 1) { const k = rage ? 3 : 2, s = (b.n % 2 ? 1 : -1) * (rage ? 0.0098 : 0.0085) * sp; for (let i = 0; i < k; i++) addHaz(g, { k: 'l', x: b.x, y: b.y, a: a + 0.9 + i / k * TAU, w: 8, half: 260, warn: 62, on, spin: s, look: 'laser', boss: true, own: b }); } if (b.t > 62 + on) { b.stun = 90; go('dizzy'); } }

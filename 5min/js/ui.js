@@ -1,9 +1,9 @@
 // HTML screens above the canvas. Every button has class "nav" so keyboard and gamepad can move between them.
-import { TEXT } from './text.js?v=a74afdca';
-import { ART } from './art.js?v=a74afdca';
-import { FRIENDS, MAX_LV, PASSIVE, C } from './data.js?v=a74afdca';
-import { COL } from './render.js?v=a74afdca';
-import { batonMax } from './sim.js?v=a74afdca';
+import { TEXT } from './text.js?v=3f026044';
+import { ART } from './art.js?v=3f026044';
+import { FRIENDS, MAX_LV, PASSIVE, C } from './data.js?v=3f026044';
+import { COL } from './render.js?v=3f026044';
+import { batonMax } from './sim.js?v=3f026044';
 const $ = (id) => document.getElementById(id);
 let T = TEXT.ko, act = null, screen = '';
 export function setText(l) { T = TEXT[l]; document.documentElement.lang = l; document.title = T.brand + ': ' + T.title; }
@@ -39,24 +39,24 @@ export function setup(o, save) {
   const maps = el('div', 'maps');
   T.maps.forEach((n, i) => {
     const open = o.endless ? !!save.clear[0] && (i === 0 || !!save.clear[i - 1]) : i === 0 || !!save.clear[i - 1], th = document.createElement('canvas'); th.width = 88; th.height = 44; const x = th.getContext('2d'); x.drawImage(ART.ground[i], -20, -64); ART.props[i].slice(0, 3).forEach((q, k) => x.drawImage(q, 6 + k * 26, 38 - q.height)); const r = ART.en[i].robot[0]; x.drawImage(r.c, 66, 8); th.className = 'px thumb';
-    const m = save.medal[i] || 0, md = el('span', 'medals'); if (!o.endless) for (let k = 0; k < 3; k++) md.append(el('i', m & (1 << k) ? 'on' : '', '★'));
+    const m = save.medal[i] || 0, md = el('span', 'medals'); if (!o.endless) { for (let k = 0; k < 3; k++) md.append(el('i', m & (1 << k) ? 'on' : '', '★')); const d = img(ART.icon.dol, 1.5, 'px dolm' + (save.dol[i] ? ' on' : '')); md.append(d); }
     const b = btn('map' + (o.map === i ? ' sel' : ''), 'map', i, th, el('b', '', n), el('small', '', open ? T.mapTip[i] : T.locked[i]), md); b.disabled = !open; maps.append(b);
   });
   const who = el('div', 'who');
   for (const id of FRIENDS) { const open = (id !== 'pani' || save.clear[0]) && (id !== 'goldie' || save.clear[1]); const b = btn('friend' + (o.start === id ? ' sel' : ''), 'start', id, img(ART.icon[id], 2), el('b', '', T.names[id]), el('small', '', open ? T.skill[id] : T.lockF[id])); b.disabled = !open; b.style.setProperty('--c', COL[id]); who.append(b); }
   const diff = el('div', 'diff', btn('chip' + (o.easy ? ' sel' : ''), 'easy', true, T.easy), btn('chip' + (o.easy ? '' : ' sel'), 'easy', false, T.normal), el('small', '', o.easy ? T.easyTip : T.normalTip));
-  s.append(el('div', 'scroll', el('h2', '', o.endless ? T.endless + ' · ' + T.where : T.where), maps, el('h2', '', T.who), el('p', 'line', T.desc[o.start][0]), who, diff), el('div', 'bar', btn('mid', 'home', null, T.back), btn('big first', 'go', null, T.go)));
+  s.append(el('div', 'scroll', el('h2', '', o.endless ? T.endless + ' · ' + T.where : T.where), maps, el('p', 'line mtip', T.mapTip[o.map]), el('h2', '', T.who), el('p', 'line', T.desc[o.start][0]), who, diff), el('div', 'bar', btn('mid', 'home', null, T.back), btn('big first', 'go', null, T.go)));
 }
 
 // ---------- in-game display ----------
 let H = null, last = {};
 export function hudInit(g) {
   const h = $('hud'); h.textContent = ''; last = {};
-  H = { xp: el('i'), hearts: el('div', 'hearts'), time: el('div', 'time'), off: el('div', 'off'), team: el('div', 'team'), say: el('div', 'say'), boss: el('div', 'boss'), bossI: el('i'), how: el('div', 'how') };
+  H = { xp: el('i'), hearts: el('div', 'hearts'), time: el('div', 'time'), off: el('div', 'off'), team: el('div', 'team'), say: el('div', 'say'), dol: el('div', 'tm dolrow'), dolI: el('i'), boss: el('div', 'boss'), bossI: el('i'), how: el('div', 'how') };
   const p = btn('pausebtn', 'pause', null, 'II'); p.classList.remove('nav'); p.setAttribute('aria-label', T.pauseAria);
   H.baton = el('button', 'baton'); H.baton.type = 'button'; H.baton.tabIndex = -1; H.baton.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); act('baton'); });
   H.boss.append(el('b', '', T.boss[0]), el('span', '', H.bossI)); H.boss.hidden = true;
-  H.offT = el('span'); H.off.append(img(ART.en[g.map].robot[0].c, 1), H.offT);
+  H.dol.append(img(ART.icon.dol, 1.5), el('span', 'dbar', H.dolI)); H.offT = el('span'); H.off.append(img(ART.en[g.map].robot[0].c, 1), H.offT);
   h.append(el('div', 'xp', H.xp), el('div', 'top', el('div', 'tl', H.hearts, H.off), H.time, p), H.boss, H.team, H.say, H.how, H.baton);
 }
 const put = (k, v, fn) => { if (last[k] !== v) { last[k] = v; fn(v); } };
@@ -66,11 +66,12 @@ export function hud(g, device, tut) {
   put('hp', p.hp + '/' + p.maxHp, () => { H.hearts.textContent = ''; for (let i = 0; i < p.maxHp; i++) H.hearts.append(img(i < p.hp ? ART.heart : ART.heartOff, 2)); });
   put('time', mmss(g.endless ? g.sec : Math.max(0, 300 - g.sec)), (v) => { H.time.textContent = v; });
   put('off', g.off, (v) => { H.offT.textContent = ' ' + v + '  Lv ' + g.lv; });
-  put('team', g.team.map((id) => id + g.f[id].lv).join(), () => { H.team.textContent = ''; g.team.forEach((id, i) => { const d = el('div', 'tm' + (i ? '' : ' lead'), img(ART.icon[id], i ? 1 : 1.5), el('span', 'pips', '●'.repeat(g.f[id].lv) + '○'.repeat(MAX_LV - g.f[id].lv))); d.style.setProperty('--c', COL[id]); H.team.append(d); }); });
+  put('team', g.team.map((id) => id + g.f[id].lv).join(), () => { H.team.textContent = ''; g.team.forEach((id, i) => { const d = el('div', 'tm' + (i ? '' : ' lead'), img(ART.icon[id], i ? 1 : 1.5), el('span', 'pips', '●'.repeat(g.f[id].lv) + '○'.repeat(MAX_LV - g.f[id].lv))); d.style.setProperty('--c', COL[id]); H.team.append(d); }); H.team.append(H.dol); });
+  const d = g.dol && g.dol.st === 'ride' ? g.dol : null; put('dol', !!d, (v) => { H.dol.hidden = !v; }); if (d) { put('dolc', g.calm > 0, (v) => { H.dol.classList.toggle('now', v); }); put('dolp', Math.round((g.calm > 0 ? g.calm / C.DOL_CALM : 1 - d.cd / C.DOL_CD) * 20), (v) => { H.dolI.style.width = v * 5 + '%'; }); }
   put('btn', g.team.length > 1 ? g.team[1] : '', (id) => { H.baton.hidden = !id; if (id) { H.baton.textContent = ''; H.baton.append(img(ART.icon[id], 2), el('small', '', T.baton)); H.baton.style.setProperty('--c', COL[id]); } });
   put('cd', Math.round((1 - g.baton / batonMax(g)) * 40), (v) => { H.baton.style.setProperty('--p', v * 9 + 'deg'); H.baton.classList.toggle('ready', v >= 40); });
   const b = g.boss && !g.boss.dead ? g.boss : null; put('boss', b ? b.kind : -1, (v) => { H.boss.hidden = v < 0; if (v >= 0) H.boss.firstChild.textContent = T.boss[v]; }); if (b) put('bhp', Math.round(b.hp / b.max * 200), (v) => { H.bossI.style.width = v / 2 + '%'; });
-  const s = g.say; let m = ''; if (s) m = s.k === 'help' ? T.help(T.names[s.id]) : s.k === 'join' ? T.join(T.names[s.id]) : s.k === 'elite' ? T.elite : s.k === 'boss' ? T.boss[g.boss ? g.boss.kind : 0] : T.revive; else if (b && b.stun > 40) m = T.dizzy;
+  const s = g.say; let m = ''; if (s) m = s.k === 'help' ? T.help(T.names[s.id]) : s.k === 'join' ? T.join(T.names[s.id]) : s.k === 'elite' ? T.elite : s.k === 'boss' ? T.boss[g.boss ? g.boss.kind : 0] : T[s.k]; else if (b && b.stun > 40) m = T.dizzy; else if (b && b.st === 'suck') m = T.suck;
   put('say', m, (v) => { H.say.textContent = v; H.say.hidden = !v; });
   const di = device === 'touch' ? 0 : device === 'pad' ? 2 : 1; let w = ''; if (tut) { if (g.sec < 6) w = T.how[di]; else if (g.sec < 12) w = T.how2; } if (tut && g.team.length > 1 && !tut.baton) w = T.how3[di];
   put('how', w, (v) => { H.how.textContent = v; H.how.hidden = !v; });
@@ -91,6 +92,6 @@ export function result(g, r) {
   const s = $('result'); s.textContent = ''; const win = g.state === 'win', heads = el('div', 'heads'); for (const id of g.team) heads.append(img(ART.icon[id], 2));
   const st = (a, b, hot) => el('div', 'st' + (hot ? ' hot' : ''), el('span', '', a), el('b', '', b));
   const medal = el('div', 'medalrow'); if (!g.endless) T.medal.forEach((m, k) => medal.append(el('span', r.medal & (1 << k) ? 'on' : '', '★ ' + m)));
-  s.append(el('div', 'scroll', el('h1', win ? 'ok' : '', win ? T.win : g.endless ? T.endName : T.lose), heads, win && g.map === 2 && !g.endless ? el('p', 'line', T.end) : !win && !g.endless ? el('p', 'line', T.loseTip[r.tip]) : null, medal, el('div', 'stats', st(T.time, mmss(g.sec), r.best), st(T.off, String(g.off)), st(T.lv, String(g.lv))), r.best ? el('p', 'hotline', T.newBest) : g.endless ? el('p', 'line', T.best + ' ' + mmss(r.top)) : null, ...r.unlock.map((u) => el('p', 'hotline', T.unlock + u)), btn('mid', 'copy', null, T.copy)),
-    el('div', 'bar', btn('mid', 'home', null, T.home), win && g.map < 2 && !g.endless ? btn('big first', 'next', null, T.nextMap) : btn('big first', 'retry', null, T.retry)));
+  s.append(el('div', 'scroll', el('h1', win ? 'ok' : '', win ? T.win : g.endless ? T.endName : T.lose), heads, win && g.map === T.maps.length - 1 && !g.endless ? el('p', 'line', T.end) : !win && !g.endless ? el('p', 'line', T.loseTip[r.tip]) : null, medal, el('div', 'dolres' + (g.dolFound ? ' on' : ''), img(ART.dol[0].c, 2), el('span', '', g.dolFound ? T.dolStamp : T.dolMiss)), el('div', 'stats', st(T.time, mmss(g.sec), r.best), st(T.off, String(g.off)), st(T.lv, String(g.lv))), r.best ? el('p', 'hotline', T.newBest) : g.endless ? el('p', 'line', T.best + ' ' + mmss(r.top)) : null, ...r.unlock.map((u) => el('p', 'hotline', T.unlock + u)), btn('mid', 'copy', null, T.copy)),
+    el('div', 'bar', btn('mid', 'home', null, T.home), win && g.map < T.maps.length - 1 && !g.endless ? btn('big first', 'next', null, T.nextMap) : btn('big first', 'retry', null, T.retry)));
 }

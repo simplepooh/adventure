@@ -29,7 +29,7 @@ function noise(dur, v, fc, delay = 0, dest = null, at = null) {
   const t = at !== null ? at : ac.currentTime + delay, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
   s.buffer = nb; f.type = 'lowpass'; f.frequency.value = fc; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(f); f.connect(g); g.connect(dest || fxg); s.start(t); s.stop(t + dur + 0.02);
 }
-const lastAt = {}, GAP = { hit: 0.05, off: 0.045, star: 0.05, shoot: 0.07, bounce: 0.06, pound: 0.08, spin: 0.1, dash: 0.08 };
+const lastAt = {}, GAP = { hit: 0.05, off: 0.045, star: 0.05, shoot: 0.07, bounce: 0.06, water: 0.2, wind: 0.2, boom: 0.06, pound: 0.08, spin: 0.1, dash: 0.08 };
 let chain = 0, chainAt = 0;
 export function sfx(n) {
   if (!ac || muted || ac.state !== 'running') return; const now = ac.currentTime; if (now - (lastAt[n] || -9) < (GAP[n] || 0.02)) return; lastAt[n] = now;
@@ -63,6 +63,10 @@ export function sfx(n) {
     case 'lose': arp([523, 494, 440, 349], 0.17, 'triangle', 0.35); break;
     case 'laser': tone(1400, 600, 0.18, 'sawtooth', 0.15); break;
     case 'ice': noise(0.14, 0.3, 5200); tone(1800, 900, 0.09, 'triangle', 0.2); break;
+    case 'water': noise(0.3, 0.14, 1900); tone(700, 1100, 0.08, 'triangle', 0.1); tone(900, 1300, 0.08, 'triangle', 0.1, 0.09); break;
+    case 'wind': noise(0.3, 0.22, 900); tone(180, 260, 0.25, 'sawtooth', 0.08); break;
+    case 'chirp': tone(1500, 1900, 0.06, 'triangle', 0.22); tone(1500, 2000, 0.07, 'triangle', 0.22, 0.12); break;
+    case 'calm': arp([784, 659, 523, 392], 0.13, 'triangle', 0.4); break;
     case 'spring': tone(260, 780, 0.18, 'triangle', 0.4); break;
     case 'tick': tone(1100, 1100, 0.03, 'square', 0.12); break;
     case 'menu': tone(880, 880, 0.04, 'square', 0.15); break;
@@ -95,6 +99,18 @@ export const TRACKS = {
     B: ['Am C F E', 'A4 - A4 C5 E5 - A5 G5  E5 - G5 E5 C5 - E5 G5  A5 - F5 C5 F5 - A5 -  G#5 - E5 B4 E5 - G#5 -'],
     C: ['F G Am Em', 'C6 - A5 F5 A5 - C6 -  B5 - G5 D5 G5 - B5 -  A5 C6 E6 - C6 - A5 -  G5 B5 - G5 E5 - - -'],
     D: ['Dm Em F G', 'D5 F5 A5 - F5 - D5 -  E5 G5 B5 - G5 - E5 -  F5 A5 C6 - A5 - F5 -  G5 B5 D6 - D6 C6 B5 -'] } },
+  glass: { bpm: 126, lead: 'triangle', lv: 0.5, order: 'ABACBC', drums: 'k-h-s-hk', sec: {
+    A: ['D A Bm G', 'F#5 - A5 F#5 D5 - E5 F#5  E5 - C#5 A4 C#5 - E5 -  D5 - F#5 B5 A5 - F#5 -  G5 - B5 A5 G5 - D5 -'],
+    B: ['G A F#m Bm', 'B5 - G5 D5 G5 - B5 -  C#6 - A5 E5 A5 - C#6 -  A5 C#6 F#5 - A5 - F#5 -  B5 - F#5 D5 B4 - - -'],
+    C: ['Em A D D', 'G5 - E5 B4 E5 G5 B5 -  A5 - E5 C#5 E5 A5 C#6 -  D6 - A5 F#5 A5 - D6 -  A5 - F#5 - D5 - - -'] } },
+  night: { bpm: 114, lead: 'triangle', lv: 0.5, order: 'ABACBC', drums: 'k--hs--h', sec: {
+    A: ['Cm Ab Bb Gm', 'C5 - - Eb5 G5 - F5 Eb5  C5 - Eb5 - Ab5 - G5 -  F5 - D5 - Bb4 - D5 F5  G5 - - - D5 - - -'],
+    B: ['Fm Cm Ab G', 'Ab5 - F5 C5 F5 - Ab5 -  G5 - Eb5 C5 Eb5 - G5 -  C6 - Ab5 Eb5 Ab5 - C6 -  B5 - G5 D5 B4 - D5 -'],
+    C: ['Cm Fm G Cm', 'Eb5 G5 C6 - G5 - Eb5 -  F5 Ab5 C6 - Ab5 - F5 -  D5 G5 B5 - G5 - D5 -  C5 - Eb5 - C5 - - -'] } },
+  star: { bpm: 152, lead: 'square', lv: 0.18, order: 'ABACBC', drums: 'k-hhs-hk', sec: {
+    A: ['E B C#m A', 'G#5 - E5 B4 E5 - G#5 B5  F#5 - D#5 B4 D#5 - F#5 -  E5 - G#5 C#6 B5 - G#5 -  A5 - C#6 B5 A5 - E5 -'],
+    B: ['A B G#m C#m', 'C#6 - A5 E5 A5 - C#6 -  D#6 - B5 F#5 B5 - D#6 -  B5 - G#5 D#5 G#5 - B5 -  C#6 B5 G#5 - E5 - - -'],
+    C: ['F#m A B B', 'A5 - F#5 C#5 F#5 A5 C#6 -  E6 - C#6 A5 C#6 - E6 -  D#6 - B5 F#5 B5 - D#6 -  F#6 - D#6 - B5 - - -'] } },
   boss: { bpm: 164, lead: 'sawtooth', lv: 0.15, order: 'AABACB', drums: 'k-kks-kk', sec: {
     A: ['Dm Dm Bb A', 'D5 - D5 F5 - D5 A5 -  G#5 A5 - F5 D5 - F5 -  D5 F5 Bb5 - A5 G5 F5 -  E5 - C#5 E5 A5 - G5 -'],
     B: ['Gm A Dm Bb', 'Bb5 - A5 G5 D5 - G5 -  A5 - G5 E5 C#5 - E5 -  F5 A5 D6 - C6 - A5 -  Bb5 - F5 D5 F5 - Bb5 -'],

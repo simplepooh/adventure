@@ -8,6 +8,8 @@ export const C = {
   RUN: 300 * 60, MAX_EN: 150, MAX_GEM: 170, REROLLS: 2,
   CAGE_AT: [22, 65, 115, 170], CAGE_R: 32, CAGE_T: 95, ELITE_AT: [80, 160, 235],
   XP0: 5, XP1: 3.1, XP2: 0.16,
+  DOL_AT: 34, DOL_R: 24, DOL_CD: 1500, DOL_CALM: 240, CALM: 0.42, // 돌도리: hides after 34 s, calms every robot for 4 s every 25 s
+  LIT: 540, LAMP_EVERY: 1500,
   EASY_HP: 0.72, HP_GROW: 0.34, // enemy strength per minute
 };
 // base values per friend, index = level 1..5
@@ -59,4 +61,29 @@ export const MAPS = [
     ],
     events: [[56, 'line', 'drone', 7], [92, 'ring', 'mini', 14], [128, 'line', 'drone', 14], [165, 'ring', 'split', 10], [205, 'ring', 'robot', 26], [240, 'line', 'drone', 18], [270, 'ring', 'hop', 18]],
   },
+  {
+    id: 'glass', hp: 1.16, bossHp: 9200, boss: 3, hazard: 'water',
+    plan: [
+      [0, 45, 'robot', 72, 2], [34, 110, 'mini', 92, 2], [45, 170, 'robot', 56, 2], [60, 150, 'hop', 120, 2], [100, 210, 'split', 170, 2],
+      [130, 240, 'mini', 56, 3], [160, 300, 'shooter', 210, 2], [170, 300, 'heavy', 240, 1], [200, 300, 'robot', 42, 3], [235, 300, 'hop', 80, 3],
+    ],
+    events: [[55, 'ring', 'robot', 10], [92, 'line', 'drone', 9], [128, 'ring', 'mini', 18], [168, 'line', 'drone', 12], [208, 'ring', 'hop', 16], [245, 'line', 'drone', 14], [274, 'ring', 'robot', 26]],
+  },
+  {
+    id: 'night', hp: 1.16, bossHp: 9200, boss: 4, hazard: 'dark',
+    plan: [
+      [0, 50, 'robot', 66, 2], [35, 120, 'mini', 90, 2], [50, 170, 'robot', 58, 2], [75, 180, 'split', 190, 1], [105, 215, 'hop', 110, 2],
+      [140, 240, 'mini', 62, 3], [165, 300, 'heavy', 230, 1], [180, 300, 'shooter', 230, 1], [205, 300, 'robot', 44, 3], [235, 300, 'split', 140, 2],
+    ],
+    events: [[58, 'ring', 'mini', 12], [96, 'line', 'drone', 8], [134, 'ring', 'robot', 18], [172, 'line', 'drone', 12], [212, 'ring', 'mini', 24], [250, 'ring', 'hop', 16], [276, 'line', 'drone', 16]],
+  },
+  {
+    id: 'star', hp: 1.28, bossHp: 9600, boss: 5, hazard: 'meteor',
+    plan: [
+      [0, 45, 'robot', 56, 2], [25, 110, 'mini', 74, 2], [45, 170, 'robot', 50, 2], [60, 150, 'split', 170, 1], [80, 190, 'hop', 100, 2],
+      [110, 220, 'shooter', 200, 1], [130, 300, 'heavy', 220, 1], [165, 300, 'split', 115, 2], [195, 300, 'mini', 44, 3], [210, 300, 'robot', 40, 3], [240, 300, 'shooter', 180, 2],
+    ],
+    events: [[50, 'line', 'drone', 8], [88, 'ring', 'robot', 18], [126, 'line', 'drone', 13], [164, 'ring', 'split', 9], [204, 'ring', 'mini', 26], [240, 'line', 'drone', 18], [270, 'ring', 'hop', 20]],
+  },
 ];
+export const BOSS_SIZE = [[19, 30], [19, 30], [24, 38], [19, 34], [21, 32], [17, 42]]; // radius, height
