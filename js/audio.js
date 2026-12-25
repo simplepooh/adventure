@@ -75,6 +75,11 @@ export function sfx(name) {
     case 'clear': [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, f, 0.13, 'square', 0.3, i * 0.12)); break;
     case 'start': tone(440, 880, 0.15, 'square', 0.3); break;
     case 'menu': tone(880, 880, 0.04, 'square', 0.2); break;
+    case 'spring': tone(260, 780, 0.16, 'triangle', 0.5); break;
+    case 'springBig': tone(200, 1040, 0.24, 'triangle', 0.6); tone(400, 1560, 0.2, 'square', 0.2, 0.04); break;
+    case 'ice': noise(0.12, 0.35, 5200); tone(1800, 900, 0.08, 'triangle', 0.25); break;
+    case 'laser': tone(1400, 700, 0.14, 'sawtooth', 0.18); break;
+    case 'throw': tone(500, 260, 0.12, 'triangle', 0.35); break;
     default: break;
   }
 }
@@ -130,6 +135,48 @@ const TRACKS = {
       A2 - E3 - A2 - E3 -   G2 - D3 - G2 - D3 -
       F2 - C3 - F2 - C3 -   E2 - B2 - A2 - - -`),
     drums: 'k--hs--h', leadType: 'square', leadVol: 0.17,
+  },
+  // World 2: bright and bouncy, like sleigh bells
+  snow: {
+    bpm: 126, lead: seq(`
+      G5 - B5 D6 B5 - G5 -     A5 - C6 E6 C6 - A5 -
+      B5 - D6 G6 D6 - B5 -     A5 B5 A5 G5 F#5 - D5 -
+      G5 - B5 D6 B5 - G5 -     C6 - E6 G6 E6 - C6 -
+      B5 A5 G5 A5 B5 - D6 -    G5 - - - D5 - G5 -`),
+    bass: seq(`
+      G2 - D3 - G2 - D3 -   A2 - E3 - A2 - E3 -
+      G2 - D3 - B2 - D3 -   D3 - A2 - D3 - - -
+      G2 - D3 - G2 - D3 -   C3 - G3 - C3 - G3 -
+      D3 - A2 - D3 - F#3 -  G2 - D3 - G2 - - -`),
+    drums: 'k-hhs-hh', leadType: 'triangle', leadVol: 0.36,
+  },
+  // World 3: a busy machine room
+  factory: {
+    bpm: 140, lead: seq(`
+      D5 - F5 A5 D6 - A5 F5     C5 - E5 G5 C6 - G5 E5
+      A#4 - D5 F5 A#5 - F5 D5   A4 C#5 E5 A5 G5 E5 C#5 A4
+      D5 D5 - F5 - A5 G5 F5     E5 E5 - G5 - C6 A#5 A5
+      F5 - A5 - D6 - C6 A#5     A5 - E5 - C#5 - A4 -`),
+    bass: seq(`
+      D2 D3 D2 D3 D2 D3 D2 D3     C2 C3 C2 C3 C2 C3 C2 C3
+      A#1 A#2 A#1 A#2 A#1 A#2 A#1 A#2   A1 A2 A1 A2 A1 A2 C#3 A2
+      D2 D3 D2 D3 D2 D3 D2 D3     C2 C3 C2 C3 C2 C3 C2 C3
+      A#1 A#2 A#1 A#2 G2 G3 G2 G3  A1 A2 A1 A2 A1 A2 A1 -`),
+    drums: 'k-hsk-hs', leadType: 'square', leadVol: 0.16,
+  },
+  // the last boss
+  final: {
+    bpm: 172, lead: seq(`
+      A5 - A5 C6 E6 - D6 C6     G5 - G5 B5 D6 - C6 B5
+      F5 - F5 A5 C6 - B5 A5     E5 G#5 B5 E6 D6 B5 G#5 E5
+      A5 C6 E6 A6 G6 E6 C6 A5   G5 B5 D6 G6 F6 D6 B5 G5
+      F5 A5 C6 F6 E6 C6 A5 F5   E5 - G#5 - B5 - E6 -`),
+    bass: seq(`
+      A2 A2 A3 A2 A2 A2 A3 A2   G2 G2 G3 G2 G2 G2 G3 G2
+      F2 F2 F3 F2 F2 F2 F3 F2   E2 E2 E3 E2 E2 E2 E3 E2
+      A2 A2 A3 A2 A2 A2 A3 A2   G2 G2 G3 G2 G2 G2 G3 G2
+      F2 F2 F3 F2 F2 F2 F3 F2   E2 E2 E3 E2 E3 E3 E3 E3`),
+    drums: 'k-skk-s-', leadType: 'square', leadVol: 0.17,
   },
   boss: {
     bpm: 164, lead: seq(`

@@ -4,9 +4,9 @@
 //           friend button: already that friend -> ability; on the ground -> swap;
 //                          in the air -> swap + signature move in one press (rule lives in game.js)
 //   corner: pause, sound, language, fullscreen
-import { Input, setTouch, pulse, clearTouch } from './input.js?v=a17fdd08';
-import { SPR } from './sprites.js?v=a17fdd08';
-import { T } from './tuning.js?v=a17fdd08';
+import { Input, setTouch, pulse, clearTouch } from './input.js?v=acb04122';
+import { SPR } from './sprites.js?v=acb04122';
+import { T } from './tuning.js?v=acb04122';
 
 let root = null, pad = null, bar = null, padId = null, onFull = null;
 const friends = [], labels = [];

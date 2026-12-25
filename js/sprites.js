@@ -291,6 +291,90 @@ function buildTiles() {
       px(x, '#7a869c', k * 4 + 3, 12, 1, 4);
     }
   });
+  // ---- World 2: snow and ice ----
+  const snowBody = (x) => {
+    px(x, '#5b6f8f', 0, 0, 16, 16);
+    for (let i = 0; i < 9; i++) px(x, '#4b5d7c', (r() * 15) | 0, (r() * 15) | 0, 2, 1);
+    for (let i = 0; i < 5; i++) px(x, '#7387a8', (r() * 16) | 0, (r() * 16) | 0);
+  };
+  SPR.tiles.snowBody = [0, 1, 2].map(() => tile(snowBody));
+  SPR.tiles.snowTop = [0, 1].map(() => tile((x) => {
+    snowBody(x);
+    px(x, '#ffffff', 0, 0, 16, 4);
+    px(x, '#dfefff', 0, 4, 16, 1);
+    for (let i = 0; i < 16; i++) { const d = r() > 0.5 ? 1 : 0; px(x, '#ffffff', i, 4, 1, d); px(x, '#c4dcf5', i, 4 + d); }
+    px(x, '#eef7ff', 2, 1, 3, 1); px(x, '#eef7ff', 10, 2, 2, 1);
+  }));
+  SPR.tiles.ice = [0, 1].map((k) => tile((x) => {
+    px(x, '#8fd4f7', 0, 0, 16, 16);
+    px(x, '#c9efff', 0, 0, 16, 2); px(x, '#ffffff', 0, 0, 16, 1);
+    px(x, '#6fbde8', 0, 13, 16, 3);
+    // glints
+    px(x, '#e9faff', 2 + k * 5, 4, 1, 1); px(x, '#e9faff', 3 + k * 5, 5, 1, 1); px(x, '#e9faff', 4 + k * 5, 6, 1, 1);
+    px(x, '#b5e6fb', 10 - k * 4, 8, 3, 1); px(x, '#b5e6fb', 11 - k * 4, 9, 2, 1);
+  }));
+  SPR.tiles.frostBrick = tile((x) => brick(x, '#a9cfe8', '#d6eefc', '#6f9fc0'));
+  const iceRock = (x) => {
+    px(x, '#3f5f86', 0, 0, 16, 16);
+    for (let i = 0; i < 9; i++) px(x, '#334f72', (r() * 15) | 0, (r() * 15) | 0, 2, 1);
+    for (let i = 0; i < 5; i++) px(x, '#5278a6', (r() * 16) | 0, (r() * 16) | 0);
+  };
+  SPR.tiles.iceRockBody = [0, 1, 2].map(() => tile(iceRock));
+  SPR.tiles.iceRockTop = [0, 1].map(() => tile((x) => {
+    iceRock(x);
+    px(x, '#bfe9ff', 0, 0, 16, 2); px(x, '#ffffff', 0, 0, 16, 1);
+    for (let i = 0; i < 16; i++) if (r() > 0.55) px(x, '#8fd4f7', i, 2);
+  }));
+  SPR.tiles.iceBack = tile((x) => {
+    px(x, '#22344f', 0, 0, 16, 16);
+    for (let i = 0; i < 8; i++) px(x, '#1b2a41', (r() * 15) | 0, (r() * 15) | 0, 2, 1);
+    for (let i = 0; i < 3; i++) px(x, '#2e456a', (r() * 16) | 0, (r() * 16) | 0);
+  });
+  // ---- World 3: the star factory ----
+  SPR.tiles.factBody = [0, 1, 2].map((k) => tile((x) => {
+    px(x, '#3b4358', 0, 0, 16, 16);
+    px(x, '#30374a', 0, 15, 16, 1); px(x, '#30374a', 15, 0, 1, 16);
+    px(x, '#4a5470', 0, 0, 16, 1); px(x, '#4a5470', 0, 0, 1, 16);
+    if (k === 1) { px(x, '#2a3040', 4, 6, 8, 1); px(x, '#2a3040', 4, 9, 8, 1); }
+    if (k === 2) { px(x, '#566182', 3, 3); px(x, '#566182', 12, 12); }
+  }));
+  SPR.tiles.factTop = [0, 1].map((k) => tile((x) => {
+    px(x, '#4a5470', 0, 0, 16, 16);
+    px(x, '#8793b3', 0, 0, 16, 1); px(x, '#6a7697', 0, 1, 16, 2);
+    px(x, '#30374a', 0, 15, 16, 1);
+    for (let i = 0; i < 4; i++) px(x, i % 2 === k ? '#f6c21c' : '#2a2f3a', i * 4, 3, 4, 2); // hazard stripe
+    px(x, '#566182', 3, 9); px(x, '#566182', 12, 9);
+  }));
+  SPR.tiles.factBack = tile((x) => {
+    px(x, '#232a3b', 0, 0, 16, 16);
+    px(x, '#1b2130', 0, 0, 16, 1); px(x, '#1b2130', 0, 0, 1, 16);
+    px(x, '#2c3549', 3, 3, 10, 1); px(x, '#2c3549', 3, 12, 10, 1);
+  });
+  // conveyor belt, 4 frames, moving right (the left belt is the mirror image)
+  const beltTile = (k, dir) => tile((x) => {
+    px(x, '#2a2f3a', 0, 0, 16, 16);
+    px(x, '#55627a', 0, 1, 16, 7);
+    px(x, '#8793b3', 0, 0, 16, 1);
+    // big chevrons that show the direction
+    for (let i = -8; i < 24; i += 8) {
+      const a = i + (dir > 0 ? k * 2 : 6 - k * 2);
+      for (let j = 0; j < 5; j++) { const off = dir > 0 ? 2 - Math.abs(j - 2) : Math.abs(j - 2); px(x, '#ffd84a', a + off, 2 + j, 2, 1); }
+    }
+    px(x, '#3b4358', 0, 8, 16, 8);
+    for (let i = 0; i < 2; i++) { const cx = 2 + i * 8; px(x, '#1b2130', cx, 10, 4, 4); px(x, '#8793b3', cx + 1 + (k % 2), 11 + ((k >> 1) % 2), 1, 1); }
+  });
+  SPR.tiles.belt = [0, 1, 2, 3].map((k) => beltTile(k, 1));
+  SPR.tiles.beltL = [0, 1, 2, 3].map((k) => beltTile(k, -1));
+  SPR.tiles.spikeDown = tile((x) => {
+    for (let k = 0; k < 4; k++) {
+      for (let j = 0; j < 10; j++) {
+        const w = j > 6 ? 1 : j > 3 ? 2 : 4;
+        px(x, '#cfd6e3', k * 4 + (w === 4 ? 0 : 1), j, w, 1);
+      }
+      px(x, '#ffffff', k * 4 + 1, 7, 1, 3);
+      px(x, '#7a869c', k * 4 + 3, 0, 1, 4);
+    }
+  });
   // "루나 can climb here" marker
   SPR.tiles.markUp = tile((x) => {
     const c = '#b79cf0';
@@ -312,6 +396,11 @@ export function initSprites() {
   }
   for (const k in ITEMS) SPR.items[k] = mk(ITEMS[k], ITEM_PAL);
   SPR.items.parrot = mk(ITEMS.parrot, { ...ITEM_PAL, R: '#e03a3a' });
+  // hopping robot: the same body in green, drawn on spring legs by render.js
+  const hopPal = { ...ITEM_PAL, g: '#8fd66a', h: '#4f9a3f', r: '#ffe37a' };
+  SPR.items.hopA = mk(ITEMS.robotA.slice(0, 10), hopPal);
+  SPR.items.hopB = mk(ITEMS.robotB.slice(0, 10), hopPal);
+  SPR.items.hopOff = mk(ITEMS.robotOff.slice(0, 10), hopPal);
   buildTiles();
 }
 

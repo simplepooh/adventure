@@ -1,8 +1,6 @@
 # 별별모험가 어드벤처 (Byeolbyeol Adventure)
 
 A retro side-scrolling action game with the characters of the YouTube channel 별별모험가.
-**Play: https://simplepooh.github.io/adventure/**
-
 Play in the browser: keyboard, gamepad, or on-screen buttons on a phone.
 
 - No ads, no accounts, no tracking. Progress is saved only in the browser on the player's own device.

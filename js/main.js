@@ -1,16 +1,17 @@
-import { T } from './tuning.js?v=a17fdd08';
-import { Input, poll } from './input.js?v=a17fdd08';
-import { initTouch, showTouch, touchShown, placeBar, touchState, TOUCH_SPACE } from './touch.js?v=a17fdd08';
-import { initAudio, sfx, setMuted, isMuted, playMusic } from './audio.js?v=a17fdd08';
-import { initSprites } from './sprites.js?v=a17fdd08';
-import { newGame, update, retryFromCheckpoint, setAssist } from './game.js?v=a17fdd08';
-import { renderGame, renderTitle, renderCard, renderIntro, renderEnding } from './render.js?v=a17fdd08';
-import { STAGES, buildLevel } from './levels.js?v=a17fdd08';
+import { T } from './tuning.js?v=acb04122';
+import { Input, poll } from './input.js?v=acb04122';
+import { initTouch, showTouch, touchShown, placeBar, touchState, TOUCH_SPACE } from './touch.js?v=acb04122';
+import { initAudio, sfx, setMuted, isMuted, playMusic } from './audio.js?v=acb04122';
+import { initSprites } from './sprites.js?v=acb04122';
+import { newGame, update, retryFromCheckpoint, setAssist } from './game.js?v=acb04122';
+import { renderGame, renderTitle, renderCard, renderIntro, renderEnding } from './render.js?v=acb04122';
+import { STAGES, buildLevel } from './levels.js?v=acb04122';
 
 // All visible text is data (plan T3), Korean and English (D6).
 const STR = {
   ko: {
-    title1: '별별모험가', title2: '어드벤처', sub: '데모 · 월드 1',
+    title1: '별별모험가', title2: '어드벤처', sub: '세 친구의 별조각 대모험',
+    worlds: ['월드 1 · 연구소 주변', '월드 2 · 눈 덮인 산', '월드 3 · 별 공장'],
     start: '← → 스테이지 선택   Z 또는 Enter 시작', startPad: '십자키로 선택   A 버튼 시작',
     locked: '잠김', done: '클리어', fresh: '도전!',
     names: ['곰비', '타이', '루나'], abil: ['쿵! 내려찍기 · 밀기', '돌진', '2단 점프 · 활공'],
@@ -25,9 +26,16 @@ const STR = {
     boss1: '타이 차례!\n벽에 부딪혀 어질어질할 때 돌진으로 들이받자.',
     boss2: '루나 차례!\n발판에서 2단 점프로 올라가 머리 위를 밟자.',
     boss3: '곰비 차례!\n가까이 다가올 때 바로 옆에서 쿵!',
+    b2p1: '곰비 차례!\n대왕 로봇이 고드름 밑에 왔을 때 쿵!',
+    b2p2: '타이 차례!\n눈덩이를 피하고, 지쳐서 김이 날 때 돌진!',
+    b2p3: '루나 차례! 충격파는 점프로 피하고,\n눈에 박혔을 때 2단 점프로 머리 위를 밟자.',
+    b3p1: '타이 차례! 바닥의 빛은 점프로 피하고,\n양쪽 기둥을 돌진으로 부수자.',
+    b3p2: '곰비 차례!\n올라온 빨간 버튼 두 개를 쿵!',
+    b3p3: '루나 차례!\n바람을 타고 올라가 눈알을 밟자.',
+    fanOn: '바람이 켜졌다!',
     intro1: '골디가 공을 쫓다가 별삐의 별 기계를 건드려 버렸다!', intro2: '흩어진 별조각을 찾으러, 세 친구 출발!',
     skip: 'Z: 넘기기', skipPad: 'A: 넘기기',
-    end1: '데모 클리어!', end2: '플레이해 주셔서 고맙습니다. 모험은 계속됩니다!',
+    end1: '별조각을 모두 되찾았다!', end2: '별 기계가 다시 반짝입니다. 플레이해 주셔서 고맙습니다!',
     credit1: '기획 · 제작  별별모험가 채널', credit2: '글꼴  Galmuri (SIL Open Font License)',
     toTitle: 'Z 또는 Enter: 처음 화면으로', toTitlePad: 'A 버튼: 처음 화면으로',
     help: '이동 ← →   점프 Z   능력 X   교대 C (1·2·3)   체크포인트부터 R   일시정지 P   소리 M   English L',
@@ -35,7 +43,8 @@ const STR = {
     full: '전체 화면',
   },
   en: {
-    title1: 'Byeolbyeol', title2: 'ADVENTURE', sub: 'Demo · World 1',
+    title1: 'Byeolbyeol', title2: 'ADVENTURE', sub: 'Three friends and the lost star pieces',
+    worlds: ['World 1 · Around the Lab', 'World 2 · The Snow Mountain', 'World 3 · The Star Factory'],
     start: '← → choose a stage   Z or Enter to start', startPad: 'D-pad to choose   A to start',
     locked: 'Locked', done: 'Clear', fresh: 'Go!',
     names: ['Gombi', 'Tai', 'Luna'], abil: ['Ground pound · push', 'Dash', 'Double jump · glide'],
@@ -50,9 +59,16 @@ const STR = {
     boss1: 'Tai\'s turn!\nWhen it hits the wall and gets dizzy, dash into it.',
     boss2: 'Luna\'s turn!\nDouble jump from a platform and land on its head.',
     boss3: 'Gombi\'s turn!\nWhen it comes close, pound right next to it!',
+    b2p1: 'Gombi\'s turn!\nPound when the robot is under an icicle!',
+    b2p2: 'Tai\'s turn!\nDodge the snowballs. Dash when it is out of breath!',
+    b2p3: 'Luna\'s turn! Jump over the shock waves.\nWhen it is stuck, double jump onto its head.',
+    b3p1: 'Tai\'s turn! Jump over the beam on the floor,\nand break both pylons with a dash.',
+    b3p2: 'Gombi\'s turn!\nPound the two red buttons that came up!',
+    b3p3: 'Luna\'s turn!\nRide the wind up and land on the eye.',
+    fanOn: 'The wind is on!',
     intro1: 'Goldie chased a ball right into Byeolppi\'s star machine!', intro2: 'The star pieces flew away. Three friends set off!',
     skip: 'Z: skip', skipPad: 'A: skip',
-    end1: 'Demo clear!', end2: 'Thank you for playing. The adventure continues!',
+    end1: 'All the star pieces are back!', end2: 'The star machine shines again. Thank you for playing!',
     credit1: 'Made by the Star Adventurers channel', credit2: 'Font: Galmuri (SIL Open Font License)',
     toTitle: 'Z or Enter: back to the title', toTitlePad: 'A: back to the title',
     help: 'Move ← →   Jump Z   Ability X   Swap C (1·2·3)   Checkpoint R   Pause P   Sound M   한국어 L',
@@ -85,6 +101,10 @@ function loadSave() {
       save.seenIntro = !!d.seenIntro; save.lang = d.lang === 'en' ? 'en' : 'ko'; save.muted = !!d.muted; save.assist = !!d.assist;
     }
   } catch (e) { /* storage unavailable: play without saving */ }
+  // a save from the 4-stage version: every stage after the last cleared one is open
+  let top = -1;
+  save.best.forEach((bst, i) => { if (bst) top = i; });
+  save.unlocked = Math.min(STAGES.length - 1, Math.max(save.unlocked, top + 1));
 }
 function storeSave() {
   save.lang = lang; save.muted = isMuted();
