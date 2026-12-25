@@ -1,0 +1,62 @@
+// All numbers of the game. Units: pixels and frames at 60 Hz.
+export const FRIENDS = ['gombi', 'tai', 'luna', 'pani', 'goldie'];
+export const MAX_LV = 5;
+export const C = {
+  HEARTS: 5, HEARTS_EASY: 7, INV: 100, SPEED: 1.28, GAP: 15, HIT_R: 6,
+  MAGNET: 34, BATON_CD: 270, BATON_POW: 2, BATON_INV: 26,
+  LEAD_CD: 0.72, LEAD_DMG: 1.35, LEAD_AREA: 1.12,
+  RUN: 300 * 60, MAX_EN: 150, MAX_GEM: 170, REROLLS: 2,
+  CAGE_AT: [22, 65, 115, 170], CAGE_R: 32, CAGE_T: 95, ELITE_AT: [80, 160, 235],
+  XP0: 5, XP1: 3.1, XP2: 0.16,
+  EASY_HP: 0.72, HP_GROW: 0.34, // enemy strength per minute
+};
+// base values per friend, index = level 1..5
+export const SKILL = {
+  gombi: { cd: [104, 98, 84, 78, 70], dmg: [4, 5.5, 7, 9, 11], r: [44, 49, 54, 59, 64] },
+  tai: { cd: [82, 78, 74, 70, 62], dmg: [5, 7, 8, 10.5, 12], len: [92, 98, 104, 110, 118], n: [1, 1, 2, 2, 3] },
+  luna: { cd: [92, 86, 78, 72, 64], dmg: [2.7, 3.6, 4.5, 5.6, 6.6], r: [33, 37, 41, 45, 49] },
+  pani: { cd: [170, 160, 150, 135, 120], dmg: [3.6, 4.4, 5.2, 6.4, 7.4], n: [2, 2, 3, 3, 4], every: [24, 23, 21, 19, 17] },
+  goldie: { cd: [80, 75, 70, 64, 56], dmg: [4, 5, 6.2, 7.6, 9], hop: [3, 4, 4, 5, 6], n: [1, 1, 2, 2, 3] },
+};
+export const PASSIVE = {
+  kimbap: { max: 3 }, shoes: { max: 3 }, battery: { max: 4 }, notebook: { max: 4 },
+  lens: { max: 3 }, magnet: { max: 3 }, cape: { max: 3 }, relay: { max: 3 },
+};
+export const CAPE_T = [0, 1500, 1080, 720];
+export const ENEMY = {
+  robot: { hp: 4.4, spd: 0.42, r: 7, h: 12, xp: 1 },
+  mini: { hp: 2.8, spd: 0.74, r: 5, h: 8, xp: 1 },
+  hop: { hp: 7, spd: 1.35, r: 7, h: 12, xp: 2 },
+  drone: { hp: 5, spd: 1.35, r: 6, h: 10, xp: 1 },
+  heavy: { hp: 34, spd: 0.34, r: 11, h: 20, xp: 5 },
+  shooter: { hp: 8, spd: 0.42, r: 7, h: 13, xp: 3 },
+  split: { hp: 10, spd: 0.44, r: 8, h: 14, xp: 2 },
+  elite: { hp: 170, spd: 0.5, r: 14, h: 24, xp: 12 },
+};
+// spawn plan: from, to (seconds), kind, every (frames), n per spawn
+export const MAPS = [
+  {
+    id: 'yard', hp: 1, bossHp: 6200, boss: 0, hazard: null,
+    plan: [
+      [0, 40, 'robot', 62, 2], [40, 110, 'robot', 52, 2], [50, 130, 'mini', 80, 2], [110, 200, 'robot', 50, 3], [105, 215, 'hop', 105, 2],
+      [150, 240, 'mini', 60, 3], [170, 300, 'heavy', 250, 1], [200, 300, 'robot', 40, 3], [230, 300, 'split', 130, 2], [255, 300, 'mini', 50, 3],
+    ],
+    events: [[58, 'ring', 'robot', 14], [100, 'line', 'drone', 7], [140, 'ring', 'mini', 18], [190, 'line', 'drone', 10], [216, 'ring', 'robot', 22], [262, 'line', 'drone', 14], [280, 'ring', 'hop', 14]],
+  },
+  {
+    id: 'snow', hp: 1.08, bossHp: 7200, boss: 1, hazard: 'icicle',
+    plan: [
+      [0, 50, 'robot', 64, 2], [38, 120, 'mini', 92, 2], [65, 150, 'shooter', 230, 1], [50, 170, 'robot', 54, 2], [100, 220, 'hop', 92, 2],
+      [140, 230, 'split', 130, 2], [165, 300, 'shooter', 200, 2], [180, 300, 'heavy', 210, 1], [200, 300, 'mini', 46, 3], [225, 300, 'robot', 42, 3],
+    ],
+    events: [[56, 'ring', 'robot', 13], [92, 'line', 'drone', 9], [132, 'ring', 'hop', 12], [178, 'line', 'drone', 12], [212, 'ring', 'robot', 24], [250, 'line', 'drone', 14], [276, 'ring', 'mini', 26]],
+  },
+  {
+    id: 'factory', hp: 1.16, bossHp: 9000, boss: 2, hazard: 'laser',
+    plan: [
+      [0, 45, 'robot', 62, 2], [30, 110, 'mini', 86, 2], [55, 140, 'split', 190, 1], [75, 170, 'hop', 112, 2], [95, 200, 'shooter', 190, 1], [45, 110, 'robot', 60, 2],
+      [110, 220, 'robot', 42, 3], [130, 300, 'heavy', 230, 1], [170, 300, 'split', 110, 2], [200, 300, 'shooter', 170, 2], [210, 300, 'mini', 42, 3], [240, 300, 'hop', 70, 2],
+    ],
+    events: [[56, 'line', 'drone', 7], [92, 'ring', 'mini', 14], [128, 'line', 'drone', 14], [165, 'ring', 'split', 10], [205, 'ring', 'robot', 26], [240, 'line', 'drone', 18], [270, 'ring', 'hop', 18]],
+  },
+];
