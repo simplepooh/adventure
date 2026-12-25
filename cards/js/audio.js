@@ -1,0 +1,75 @@
+const Snd = (() => {
+// Sound: sampled music and effects from js/snd_bank.js (rendered by tools/make_audio.py), played with Web Audio.
+
+let ctx = null, master = null, sfxBus = null, musicBus = null, on = true, musicOn = true, ducked = false;
+const vol = { music: 3, sfx: 4 };               // 0..5, 4 = the level the mix was made for
+const musicGain = () => (musicOn ? 0.5 * vol.music / 4 * (ducked ? 0.4 : 1) : 0);
+const sfxGain = () => 0.8 * vol.sfx / 4;
+const buf = {};          // decoded sounds
+let loading = null;
+const mus = { name: '', src: null, gain: null };
+
+function b64ToArrayBuffer(s) {
+  const bin = atob(s), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return u.buffer;
+}
+function init() {
+  if (ctx) return true;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    ctx = new AC();
+    master = ctx.createGain(); master.gain.value = on ? 1 : 0;
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.2;
+    master.connect(comp); comp.connect(ctx.destination);
+    sfxBus = ctx.createGain(); sfxBus.gain.value = sfxGain(); sfxBus.connect(master);
+    musicBus = ctx.createGain(); musicBus.gain.value = musicGain(); musicBus.connect(master);
+    loading = Promise.all(Object.keys(BANK).map(k => ctx.decodeAudioData(b64ToArrayBuffer(BANK[k])).then(b => { buf[k] = b; }, () => {})));
+    loading.then(() => { if (mus.name) startTrack(mus.name); });
+  } catch (e) { ctx = null; return false; }
+  return true;
+}
+function preloadAudio() { init(); return loading || Promise.resolve(); }
+function resumeAudio() { if (init() && ctx.state === 'suspended') ctx.resume(); }
+function setSound(v) { on = v; if (master) master.gain.setTargetAtTime(v ? 1 : 0, ctx.currentTime, 0.03); }
+
+function play(name, vol = 1, rate = 1, when = 0) {
+  if (!ctx || !on || !buf[name] || ctx.state !== 'running') return;
+  const src = ctx.createBufferSource(), g = ctx.createGain();
+  src.buffer = buf[name]; src.playbackRate.value = rate; g.gain.value = vol;
+  src.connect(g); g.connect(sfxBus); src.start(ctx.currentTime + when);
+}
+// ---------- music: one looping track at a time, short cross-fade on change ----------
+function startTrack(name) {
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  if (mus.src) { const g = mus.gain, s = mus.src; g.gain.setTargetAtTime(0, t, 0.25); setTimeout(() => { try { s.stop(); } catch (e) { /* already stopped */ } }, 1500); mus.src = null; }
+  const b = buf['mus_' + name];
+  if (!b) return;
+  const src = ctx.createBufferSource(), g = ctx.createGain();
+  src.buffer = b; src.loop = true; g.gain.value = 0; g.gain.setTargetAtTime(1, t, 0.4);
+  src.connect(g); g.connect(musicBus); src.start();
+  mus.src = src; mus.gain = g;
+}
+function hide(h) { if (!ctx) return; if (h) ctx.suspend(); else ctx.resume(); }
+const music = {
+  set(name) { if (name === mus.name) return; mus.name = name; startTrack(name); },
+  enable(v) { musicOn = v; if (musicBus) musicBus.gain.setTargetAtTime(musicGain(), ctx.currentTime, 0.1); },
+  duck(v) { ducked = v; if (musicBus) musicBus.gain.setTargetAtTime(musicGain(), ctx.currentTime, 0.15); },
+  state: () => ({ name: mus.name, playing: !!mus.src, on: musicOn, loaded: Object.keys(buf).length, ctx: ctx ? ctx.state : 'none' }),
+};
+
+function setVolume(kind, v) {
+  vol[kind] = Math.max(0, Math.min(5, v));
+  const bus = kind === 'music' ? musicBus : sfxBus;
+  if (bus) bus.gain.setTargetAtTime(kind === 'music' ? musicGain() : sfxGain(), ctx.currentTime, 0.05);
+  return vol[kind];
+}
+const volumeState = () => ({ ...vol, musicGain: musicBus ? musicBus.gain.value : musicGain(), sfxGain: sfxBus ? sfxBus.gain.value : sfxGain() });
+
+return { hide, preloadAudio, resumeAudio, setSound, play, music, setVolume, volumeState, vol };
+})();
+
+// silent while the page is hidden
+document.addEventListener('visibilitychange', () => Snd.hide(document.hidden));
