@@ -4,13 +4,13 @@
 //           friend button: already that friend -> ability; on the ground -> swap;
 //                          in the air -> swap + signature move in one press (rule lives in game.js)
 //   corner: pause, sound, language, fullscreen
-import { Input, setTouch, pulse, clearTouch } from './input.js?v=acb04122';
-import { SPR } from './sprites.js?v=acb04122';
-import { T } from './tuning.js?v=acb04122';
+import { Input, setTouch, pulse, clearTouch } from './input.js?v=1ec5c5a5';
+import { SPR } from './sprites.js?v=1ec5c5a5';
+import { T } from './tuning.js?v=1ec5c5a5';
 
 let root = null, pad = null, bar = null, padId = null, onFull = null;
 const friends = [], labels = [];
-let activeCi = -2, menuOn = null, lastLang = '';
+let activeCi = -2, menuOn = null, lastLang = '', lastMode = '';
 // label = what one press does now. 루나's own button is her tail spin; from another friend it is swap + jump.
 const MOVES = { ko: ['쿵', '돌진', '점프'], en: ['Pound', 'Dash', 'Jump'] };
 const LUNA_OWN = { ko: '회전', en: 'Spin' };
@@ -115,13 +115,14 @@ export function placeBar(canvasRect, portrait) {
   else { bar.style.left = Math.round(m + 6) + 'px'; bar.style.top = Math.round(canvasRect.top + canvasRect.height * 0.1) + 'px'; }
 }
 
-export function touchState(ci, playing, lang, muted) {
+export function touchState(ci, playing, lang, muted, names = null) { // names: in the friends' room the buttons choose a friend
   if (!root || root.hidden) return;
   const show = playing ? ci : -1;
-  if (show !== activeCi || lang !== lastLang) {
-    activeCi = show;
+  const mode = names ? names.join() : '';
+  if (show !== activeCi || lang !== lastLang || mode !== lastMode) {
+    activeCi = show; lastMode = mode;
     friends.forEach((b, i) => b.classList.toggle('cur', i === show));
-    labels.forEach((lb, i) => { lb.textContent = i === 2 && show === 2 ? (LUNA_OWN[lang] || LUNA_OWN.ko) : (MOVES[lang] || MOVES.ko)[i]; });
+    labels.forEach((lb, i) => { lb.textContent = names ? names[i] : i === 2 && show === 2 ? (LUNA_OWN[lang] || LUNA_OWN.ko) : (MOVES[lang] || MOVES.ko)[i]; });
   }
   if (menuOn !== !playing) { menuOn = !playing; root.classList.toggle('menu', !playing); }
   if (lang !== lastLang) { lastLang = lang; bar.querySelector('.tc-lang').textContent = lang === 'ko' ? 'EN' : '한'; }

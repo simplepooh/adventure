@@ -24,6 +24,8 @@ function builder(W, H) {
     // platform: x = left edge, y = top edge
     plat(tx, ty, wTiles, o = {}) { const e = { type: 'plat', x: tx * TS, y: ty * TS, w: wTiles * TS, bx: tx * TS, by: ty * TS, ax: 0, ay: 0, period: 200, phase: 0, t: 0, dx: 0, dy: 0, active: !o.id, alive: true, ...o }; b.ents.push(e); return e; },
     mark(tx, y0, y1) { for (let y = y0; y <= y1; y++) b.decals.push({ tx, ty: y, kind: 'markUp' }); },
+    // helper platform (w tiles at tx, ty): appears after two falls between columns from and to
+    aid(tx, ty, w, from, to) { b.ents.push({ type: 'aid', x: tx * TS, y: ty * TS, tx, ty, w, from, to, n: 0, on: false, alive: true }); },
     spring(tx, ty) { return b.E('spring', tx, ty, { t: 0 }); },
     // icicle hanging under the solid tile at (tx, ty - 1); it falls when a friend walks below
     icicle(tx, ty, o = {}) { const e = { type: 'icicle', x: tx * TS + 8, y: ty * TS + 14, hy: ty * TS + 14, st: 'idle', t: 0, vy: 0, alive: true, ...o }; b.ents.push(e); return e; },
@@ -73,6 +75,7 @@ export const STAGES = [
       b.E('robot', 58, 6);
       b.E('snack', 61, 6);
       b.arc(64, 5, 4);
+      b.aid(65, 7, 2, 63, 68);
       b.fill(69, 90, 7, 12, '#');
       b.E('sign', 73, 6, { hint: 3 });
       b.stars(75, 76, 6);
@@ -133,6 +136,7 @@ export const STAGES = [
       b.fill(44, 44, 0, 2, '=');
       b.fill(44, 44, 3, 5, 'X');
       b.arc(47, 4, 5);
+      b.aid(49, 6, 2, 47, 52);
       b.fill(53, 62, 6, 7, '#');
       b.E('drone', 57, 4, { ax: 0, ay: 14, period: 150 });
       b.E('snack', 60, 5);
@@ -149,6 +153,7 @@ export const STAGES = [
       b.E('snack', 92, 10);
       b.E('sign', 94, 10, { hint: 2 });
       b.arc(100, 7, 5); b.arc(105, 6, 4);
+      b.aid(101, 11, 7, 99, 109);
       b.fill(110, 127, 11, 12, '#');
       b.E('drone', 114, 8, { ax: 26, ay: 0, period: 160 });
       b.stars(116, 119, 10);
@@ -200,6 +205,7 @@ export const STAGES = [
       b.E('sign', 71, 10, { hint: 3 });
       b.fill(72, 77, 11, 12, '.');
       b.arc(72, 8, 6);
+      b.aid(74, 9, 3, 72, 77);
       b.fill(78, 90, 7, 10, '#');
       b.stars(80, 82, 6);
       b.E('robot', 84, 6);
@@ -230,11 +236,11 @@ export const STAGES = [
   },
   // ======================= World 2: the snow mountain =======================
   {
-    id: '2-1', w: 128, theme: 'snow', music: 'snow',
+    id: '2-1', w: 152, theme: 'snow', music: 'snow',
     name: { ko: '눈 내리는 언덕', en: 'The Snowy Hill' },
     hints: {
-      ko: ['얼음 위에서는 미끄러진다!\n곰비는 무거워서 미끄러지지 않는다.', '스프링을 밟으면 높이 튀어 오른다.', '더 높은 벽: 곰비로 스프링에서 튀어 오른 뒤\n공중에서 {A} 내려찍기! 훨씬 높이 튄다.'],
-      en: ['Ice is slippery!\nGombi is heavy and does not slide.', 'Step on a spring to bounce high.', 'A higher wall: bounce on the spring as Gombi,\nthen pound with {A} in the air. You fly much higher.'],
+      ko: ['얼음 위에서는 미끄러진다!\n곰비는 무거워서 미끄러지지 않는다.', '스프링을 밟으면 높이 튀어 오른다.', '더 높은 벽: 곰비로 스프링에서 튀어 오른 뒤\n공중에서 {A} 내려찍기! 훨씬 높이 튄다.', '절벽 위로 루나의 2단 점프! 그다음 멀리 뛰어\n{J}를 길게 눌러 끝까지 활공하자.'],
+      en: ['Ice is slippery!\nGombi is heavy and does not slide.', 'Step on a spring to bounce high.', 'A higher wall: bounce on the spring as Gombi,\nthen pound with {A} in the air. You fly much higher.', 'Up the cliff with Luna\'s double jump! Then leap\nand hold {J} to glide all the way.'],
     },
     hintsTouch: {
       ko: { 2: '더 높은 벽: 곰비로 스프링에서 튀어 오른 뒤\n공중에서 곰비 버튼을 한 번 더! 훨씬 높이 튄다.' },
@@ -258,6 +264,7 @@ export const STAGES = [
       b.E('robot', 40, 5);
       b.E('snack', 43, 5);
       b.arc(45, 4, 7);
+      b.aid(47, 6, 3, 45, 51);
       b.fill(52, 66, 6, 12, '#');
       b.fill(55, 62, 6, 6, 'I');
       b.stars(56, 57, 5); b.stars(60, 61, 5);
@@ -265,7 +272,7 @@ export const STAGES = [
       b.fill(64, 65, 2, 2, '=');
       b.mark(63, 3, 5);
       b.E('dol', 65, 1);
-      b.fill(67, 127, 11, 12, '#');
+      b.fill(67, 151, 11, 12, '#');
       b.E('flag', 69, 10);
       b.E('sign', 71, 10, { hint: 2 });
       b.spring(74, 10);
@@ -282,28 +289,35 @@ export const STAGES = [
       b.E('flag', 102, 10);
       b.fill(105, 106, 0, 7, '=');
       b.fill(105, 106, 8, 10, 'X');
-      b.E('robot', 110, 10);
-      b.stars(111, 113, 10);
-      b.E('robot', 115, 10);
-      b.stars(116, 118, 10);
-      b.E('goal', 122, 10);
-      b.fill(127, 127, 0, 10, '=');
+      b.E('robot', 109, 10);
+      b.E('flag', 112, 10);
+      b.E('sign', 114, 10, { hint: 3 });
+      b.fill(118, 122, 7, 12, '#'); // 루나: 4-tile cliff, then a long glide down over the clouds
+      b.mark(117, 8, 10);
+      b.stars(119, 121, 6);
+      b.fill(123, 132, 11, 12, '.');
+      b.E('star', 124, 4); b.E('star', 126, 4); b.E('star', 128, 5); b.E('star', 130, 6); b.E('star', 132, 8);
+      b.aid(125, 10, 5, 123, 132);
+      b.E('robot', 140, 10);
+      b.stars(141, 143, 10);
+      b.E('goal', 146, 10);
+      b.fill(151, 151, 0, 10, '=');
     },
   },
   {
-    id: '2-2', w: 120, theme: 'icecave', music: 'cave',
+    id: '2-2', w: 150, theme: 'icecave', music: 'cave',
     name: { ko: '고드름 동굴', en: 'The Icicle Cave' },
     hints: {
-      ko: ['고드름 밑에 오래 있으면 떨어진다!\n곰비의 쿵이나 루나의 회전으로 미리 떨어뜨릴 수 있다.', '선반이 높다. 곰비로 스프링에서 튄 뒤 공중에서 쿵!', '타이로 뛰어 돌진한 뒤,\n공중에서 {S} 루나로 교대해 한 번 더 점프!'],
-      en: ['Icicles fall if you wait under them!\nGombi\'s pound or Luna\'s spin drops them early.', 'A high shelf. Bounce on the spring as Gombi, then pound in the air!', 'Jump and dash as Tai, then swap to Luna\nin mid-air with {S} and jump once more!'],
+      ko: ['고드름 밑에 오래 있으면 떨어진다!\n곰비의 쿵이나 루나의 회전으로 미리 떨어뜨릴 수 있다.', '선반이 높다. 곰비로 스프링에서 튄 뒤 공중에서 쿵!', '타이로 뛰어 돌진한 뒤,\n공중에서 {S} 루나로 교대해 한 번 더 점프!', '얼음 계단은 루나의 2단 점프로 오르자.\n꼭대기에서 {J}를 길게 눌러 가시밭을 활공!'],
+      en: ['Icicles fall if you wait under them!\nGombi\'s pound or Luna\'s spin drops them early.', 'A high shelf. Bounce on the spring as Gombi, then pound in the air!', 'Jump and dash as Tai, then swap to Luna\nin mid-air with {S} and jump once more!', 'Climb the ice steps with Luna\'s double jump.\nFrom the top, hold {J} and glide over the spikes!'],
     },
     hintsTouch: {
       ko: { 2: '타이로 뛰어 돌진한 뒤, 공중에서 루나 버튼!\n교대와 점프가 한 번에 나간다.' },
       en: { 2: 'Jump and dash as Tai, then tap Luna in mid-air!\nThe swap and the jump happen at once.' },
     },
     build(b) {
-      b.fill(0, 119, 0, 1, '#');
-      b.fill(0, 119, 11, 12, '#');
+      b.fill(0, 149, 0, 1, '#');
+      b.fill(0, 149, 11, 12, '#');
       b.E('sign', 3, 10, { hint: 0 });
       b.fill(7, 15, 2, 5, '#');
       b.icicle(9, 6); b.icicle(12, 6); b.icicle(14, 6);
@@ -342,12 +356,24 @@ export const STAGES = [
       b.E('sign', 92, 10, { hint: 2 });
       b.fill(95, 100, 11, 12, '.');
       b.arc(95, 8, 6);
-      b.fill(101, 119, 7, 10, '#');
+      b.aid(97, 9, 3, 95, 100);
+      b.fill(101, 115, 7, 10, '#');
       b.stars(103, 105, 6);
-      b.E('robot', 108, 6);
+      b.E('robot', 107, 6);
       b.E('snack', 110, 6);
-      b.E('goal', 114, 6);
-      b.fill(119, 119, 2, 6, '#');
+      b.E('flag', 112, 6);
+      b.E('sign', 114, 6, { hint: 3 });
+      b.fill(121, 126, 7, 10, '#'); // 루나: two high steps, then a glide under the low ceiling over the spikes
+      b.mark(120, 8, 10);
+      b.stars(121, 123, 6);
+      b.mark(126, 5, 6);
+      b.fill(127, 130, 4, 10, '#');
+      b.stars(128, 129, 3);
+      for (let x = 131; x <= 138; x++) b.set(x, 10, '^');
+      b.E('star', 132, 4); b.E('star', 134, 6); b.E('star', 136, 7); b.E('star', 138, 8);
+      b.E('robot', 143, 10);
+      b.E('goal', 145, 10);
+      b.fill(149, 149, 2, 10, '#');
     },
   },
   {
@@ -381,6 +407,7 @@ export const STAGES = [
       b.E('flag', 46, 5);
       b.E('sign', 48, 5, { hint: 1 });
       b.arc(51, 4, 6); b.arc(57, 3, 5);
+      b.aid(53, 6, 7, 51, 61);
       b.fill(62, 75, 6, 12, '#');
       b.fill(65, 72, 6, 6, 'I');
       b.E('drone', 68, 3, { ax: 30, ay: 0, period: 170 });
@@ -422,20 +449,21 @@ export const STAGES = [
   },
   // ======================= World 3: the star factory =======================
   {
-    id: '3-1', w: 120, theme: 'factory', music: 'factory',
+    id: '3-1', w: 150, theme: 'factory', music: 'factory',
     name: { ko: '별 공장 입구', en: 'The Star Factory Gate' },
     hints: {
-      ko: ['움직이는 바닥! 화살표 방향으로 밀려 간다.', '빨간 빛은 뜨겁다!\n깜빡이다가 꺼졌을 때 지나가자.', '곰비가 버튼을 쿵! 문이 닫히기 전에 타이로 달리자.\n바닥이 반대로 움직이니 돌진을 쓰자.'],
-      en: ['A moving floor! It carries you along the arrows.', 'The red beam is hot!\nPass when it blinks and goes out.', 'Pound the button, then run as Tai before the door closes.\nThe floor moves against you, so use the dash.'],
+      ko: ['움직이는 바닥! 화살표 방향으로 밀려 간다.', '빨간 빛은 뜨겁다!\n깜빡이다가 꺼졌을 때 지나가자.', '곰비가 버튼을 쿵! 문이 닫히기 전에 타이로 달리자.\n바닥이 반대로 움직이니 돌진을 쓰자.', '루나로 높은 곳에 오르자. 빨간 빛이 꺼지면\n멀리 뛰어 {J}를 길게 눌러 활공!'],
+      en: ['A moving floor! It carries you along the arrows.', 'The red beam is hot!\nPass when it blinks and goes out.', 'Pound the button, then run as Tai before the door closes.\nThe floor moves against you, so use the dash.', 'Climb up as Luna. When the red beam goes out,\nleap and hold {J} to glide across!'],
     },
     build(b) {
-      b.fill(0, 119, 0, 0, '=');
+      b.fill(0, 149, 0, 0, '=');
       b.fill(0, 65, 11, 12, '#');
       b.E('sign', 3, 10, { hint: 0 });
       b.stars(6, 8, 10);
       b.fill(11, 20, 11, 11, '>');
       b.E('robot', 17, 10);
       b.stars(12, 15, 9);
+      b.fill(21, 23, 11, 12, '.'); b.arc(21, 8, 3); // the belt runs towards a pit
       b.fill(25, 34, 11, 11, '<');
       b.E('robot', 28, 10); b.E('robot', 33, 10);
       b.fill(29, 31, 7, 7, '=');
@@ -445,8 +473,8 @@ export const STAGES = [
       b.E('flag', 36, 10);
       b.E('sign', 38, 10, { hint: 1 });
       b.laser(41, 1, 10, { phase: 0 });
-      b.stars(42, 44, 10);
-      b.laser(46, 1, 10, { phase: 60 });
+      b.fill(43, 44, 11, 12, '.'); b.stars(43, 44, 8); // a pit between two laser gates
+      b.laser(47, 1, 10, { phase: 60 });
       b.fill(49, 58, 11, 11, '>');
       b.laser(54, 1, 10, { phase: 20 });
       b.stars(50, 52, 9); b.stars(56, 57, 9);
@@ -454,7 +482,7 @@ export const STAGES = [
       b.E('snack', 63, 10);
       b.plat(66, 11, 3, { ax: 96, period: 250 });
       b.arc(67, 8, 7);
-      b.fill(75, 119, 11, 12, '#');
+      b.fill(75, 149, 11, 12, '#');
       b.fill(78, 88, 11, 11, '<');
       b.hopper(81, 10); b.hopper(86, 10);
       b.stars(79, 80, 9); b.stars(83, 84, 9);
@@ -468,8 +496,19 @@ export const STAGES = [
       b.E('door', 109, 10, { id: 1, h: 64, open: 0, timer: 0 });
       b.fill(109, 109, 1, 6, '=');
       b.stars(111, 112, 10);
-      b.E('goal', 114, 10);
-      b.fill(119, 119, 1, 10, '=');
+      b.E('flag', 113, 10);
+      b.E('sign', 115, 10, { hint: 3 });
+      b.fill(119, 123, 7, 12, '#'); // 루나: 4-tile cliff, then a glide through the laser gate while it is off
+      b.mark(118, 8, 10);
+      b.stars(120, 122, 6);
+      b.fill(124, 132, 11, 12, '.');
+      b.laser(128, 1, 10, { phase: 0, on: 60, off: 130 });
+      b.E('star', 125, 4); b.E('star', 127, 5); b.E('star', 130, 6); b.E('star', 132, 8);
+      b.aid(126, 10, 5, 124, 132);
+      b.hopper(139, 10);
+      b.stars(140, 142, 10);
+      b.E('goal', 144, 10);
+      b.fill(149, 149, 1, 10, '=');
     },
   },
   {
@@ -497,7 +536,8 @@ export const STAGES = [
       for (let x = 30; x <= 37; x++) b.set(x, 5, 'v');
       b.fan(31, 10, 6); b.fan(33, 10, 6); b.fan(35, 10, 6);
       b.stars(32, 35, 10);
-      b.E('robot', 41, 10);
+      b.fill(39, 40, 11, 12, '.');
+      b.E('robot', 42, 10);
       b.hopper(44, 10);
       b.E('flag', 46, 10);
       b.E('sign', 47, 10, { hint: 2 });
@@ -508,10 +548,12 @@ export const STAGES = [
       b.E('snack', 56, 1);
       b.fan(60, 10, 7); b.fan(64, 10, 7);
       b.stars(60, 61, 6); b.stars(64, 65, 5);
+      b.fill(62, 63, 11, 12, '.'); b.fill(67, 79, 11, 12, '.'); // only the wind leads on
       b.fill(67, 80, 5, 5, '=');
       b.stars(68, 70, 4);
       b.E('drone', 74, 1, { ax: 0, ay: 12, period: 150 });
       b.stars(77, 79, 4);
+      b.laser(77, 1, 4, { phase: 30 });
       b.E('flag', 83, 10);
       b.fill(85, 93, 11, 11, '>');
       b.fill(92, 97, 3, 4, '=');
@@ -526,7 +568,7 @@ export const STAGES = [
       b.fill(107, 123, 3, 10, '#');
       b.stars(105, 106, 6); b.stars(105, 106, 3);
       b.stars(109, 111, 2);
-      b.E('robot', 114, 2);
+      b.hopper(112, 2); b.E('robot', 115, 2);
       b.E('goal', 118, 2);
       b.fill(123, 123, 0, 2, '=');
     },
@@ -553,6 +595,7 @@ export const STAGES = [
       b.stars(10, 11, 9); b.stars(15, 15, 9);
       b.E('flag', 21, 10);
       b.arc(25, 7, 7);
+      b.aid(27, 11, 3, 25, 31);
       b.fill(32, 76, 11, 12, '#');
       b.fill(36, 37, 1, 7, '=');
       b.fill(36, 37, 8, 10, 'X');
@@ -573,7 +616,8 @@ export const STAGES = [
       b.stars(68, 70, 10);
       b.E('flag', 73, 10);
       b.E('sign', 74, 10, { hint: 1 });
-      b.arc(77, 6, 6); b.arc(83, 5, 5);
+      b.arc(77, 8, 6); b.arc(83, 7, 5);
+      b.aid(79, 11, 7, 77, 87);
       b.fill(88, 139, 11, 12, '#');
       b.hopper(91, 10);
       b.E('snack', 93, 10);

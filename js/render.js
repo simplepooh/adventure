@@ -1,8 +1,8 @@
 // Draws into the 384x216 buffer. Text is returned as a list and drawn by main.js
 // at full resolution, so Korean stays sharp.
-import { T } from './tuning.js?v=acb04122';
-import { SPR, drawChar, poseOf } from './sprites.js?v=acb04122';
-import { STAGES } from './levels.js?v=acb04122';
+import { T } from './tuning.js?v=1ec5c5a5';
+import { SPR, WEAR, drawChar, poseOf } from './sprites.js?v=1ec5c5a5';
+import { STAGES } from './levels.js?v=1ec5c5a5';
 
 const TS = T.TILE;
 const PHASE_COL = ['#f08a24', '#8a5fd0', '#f6c21c'];
@@ -21,7 +21,7 @@ const PIT = {
   core: ['rgba(4,6,18,0.35)', 'rgba(4,6,18,0.55)', 'rgba(4,6,18,0.72)', 'rgba(2,4,12,0.86)'],
 };
 
-function rect(b, col, x, y, w, h) { b.fillStyle = col; b.fillRect(Math.round(x), Math.round(y), w, h); }
+export function rect(b, col, x, y, w, h) { b.fillStyle = col; b.fillRect(Math.round(x), Math.round(y), w, h); }
 
 function cloud(b, x, y, col = '#ffffff', sh = '#e4f3ff') {
   b.fillStyle = col;
@@ -204,9 +204,9 @@ function tiles(b, g, camX, OY) {
   for (const d of L.decals) b.drawImage(SPR.tiles[d.kind], d.tx * TS - camX, d.ty * TS + OY);
 }
 
-function item(b, spr, x, y) { b.drawImage(spr.c, Math.round(x - spr.w / 2), Math.round(y - spr.h)); }
+export function item(b, spr, x, y) { b.drawImage(spr.c, Math.round(x - spr.w / 2), Math.round(y - spr.h)); }
 
-function drawBoss(b, g, e, camX, OY) {
+export function drawBoss(b, g, e, camX, OY) {
   if (e.gone) return;
   if (e.flash > 0 && Math.floor(e.flash / 3) % 2) return;
   const x = Math.round(e.x - camX), y = Math.round(e.y + OY);
@@ -235,7 +235,7 @@ function drawBoss(b, g, e, camX, OY) {
   // face
   const ey = flipped ? top + 16 : top + 8;
   const angry = e.st === 'aim' || e.st === 'charge' || e.st === 'shell';
-  const dizzy = e.st === 'stun' || e.st === 'flip' || e.st === 'dead' || e.st === 'recoil';
+  const dizzy = (e.st === 'hover' && e.rest > 0) || e.st === 'stun' || e.st === 'flip' || e.st === 'dead' || e.st === 'recoil';
   for (const ex of [bx + 8, bx + 24]) {
     rect(b, O, ex - 1, ey - 1, 10, 9); rect(b, '#ffffff', ex, ey, 8, 7);
     if (dizzy) { rect(b, O, ex + 1, ey + 1, 2, 2); rect(b, O, ex + 5, ey + 1, 2, 2); rect(b, O, ex + 3, ey + 3, 2, 2); rect(b, O, ex + 1, ey + 5, 2, 1); rect(b, O, ex + 5, ey + 5, 2, 1); }
@@ -259,7 +259,7 @@ function drawBoss(b, g, e, camX, OY) {
 }
 
 // boss 2: a round snow plow robot with a plow blade and a woolly hat
-function drawBoss2(b, g, e, camX, OY) {
+export function drawBoss2(b, g, e, camX, OY) {
   if (e.gone) return;
   if (e.flash > 0 && Math.floor(e.flash / 3) % 2) return;
   const x = Math.round(e.x - camX), floor = 11 * TS + OY;
@@ -305,7 +305,7 @@ function drawBoss2(b, g, e, camX, OY) {
 }
 
 // boss 3: the star machine hangs from the ceiling; its eye comes down in the last phase
-function drawBoss3(b, g, e, camX, OY) {
+export function drawBoss3(b, g, e, camX, OY) {
   if (e.gone) return;
   const x = Math.round(e.x - camX), y = Math.round(e.y + OY), floor = 11 * TS + OY;
   const O = '#161b33', M = '#55627a', H = '#8793b3', D = '#3b4358';
@@ -396,9 +396,9 @@ function entities(b, g, camX, OY) {
         drawChar(b, 'pani', Math.round(x + 18), Math.round(y - (startled ? 2 : 0)), -1, poseOf(startled ? { onGround: false, vy: -1 } : { onGround: true, vx: 0, frame: g.frame + 11 }));
         break;
       }
-      case 'star': if (e.alive) item(b, I.star, x, y - 3 + Math.round(Math.sin(g.frame / 12 + e.x * 0.05) * 2)); break;
+      case 'star': if (e.alive) { if (e.old) b.globalAlpha = 0.45; item(b, I.star, x, y - 3 + Math.round(Math.sin(g.frame / 12 + e.x * 0.05) * 2)); b.globalAlpha = 1; } break; // pale = already in the collection
       case 'snack': if (e.alive) item(b, I.snack, x, y - 1 + Math.round(Math.sin(g.frame / 15) * 1)); break;
-      case 'dol': if (e.alive) item(b, I.dol, x, y); break;
+      case 'dol': if (e.alive && !Object.values(WEAR).includes('dol')) item(b, I.dol, x, y); break;
       case 'crate': b.drawImage(SPR.tiles.crate, Math.round(x - 8), Math.round(y - 16)); break;
       case 'plate':
         item(b, e.pressed ? I.plateDown : I.plateUp, x, y);
@@ -566,7 +566,7 @@ function hud(b, g, texts, ui) {
       rect(b, '#141828', 150 + i * 14, 6, 12, 7); rect(b, col, 151 + i * 14, 7, 10, 5);
     }
   }
-  if (g.hint >= 0 && g.state === 'play') {
+  if (g.paused) { /* a menu is open: no message panels behind it */ } else if (g.hint >= 0 && g.state === 'play') {
     panel(b, 32, 38, 320, 30);
     const lines = ui.hint(g.hint).split('\n');
     lines.forEach((s, i) => texts.push({ s, x: T.W / 2, y: 43 + i * 11 + (lines.length === 1 ? 5 : 0), size: 8, col: '#ffffff', align: 'center' }));
@@ -598,21 +598,35 @@ export function renderGame(b, g, ui) {
     const tm = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
     texts.push({ s: ui.stageName(g.stage), x: T.W / 2, y: 78, size: 8, col: '#cfe0ff', align: 'center' });
     texts.push({ s: ui.t.stars + '  ' + g.stars + ' / ' + g.starTotal + (g.dolTotal ? '     ' + ui.t.dol + '  ' + (g.dol ? 1 : 0) + ' / ' + g.dolTotal : ''), x: T.W / 2, y: 94, size: 8, col: '#ffffff', align: 'center' });
+    if (g.union > g.stars) texts.push({ s: ui.t.unionLine.replace('#', g.union + ' / ' + g.starTotal), x: T.W / 2, y: 120, size: 8, col: '#8fe6ff', align: 'center' });
+    if (g.news.length) { // new outfits
+      panel(b, 62, 164, 260, 34); g.news.slice(0, 3).forEach((id, i) => { const s = SPR.outfits[id]; b.drawImage(s.c, 82 + i * 26 - (s.w >> 1), 181 - (s.h >> 1)); });
+      texts.push({ s: ui.t.newOutfit + ui.outfitName(g.news[0]) + (g.news.length > 1 ? ' +' + (g.news.length - 1) : ''), x: 214, y: 169, size: 8, col: '#ffe37a', align: 'center' }, { s: ui.t.newWhere, x: 214, y: 182, size: 8, col: '#ffffff', align: 'center' });
+    }
     texts.push({ s: ui.t.time + '  ' + tm + '     ' + ui.t.retries + '  ' + g.retries, x: T.W / 2, y: 108, size: 8, col: '#ffffff', align: 'center' });
     if (g.clearT > 70 && Math.floor(g.clearT / 30) % 2 === 0) texts.push({ s: ui.device === 'pad' ? ui.t.nextPad : ui.t.next, x: T.W / 2, y: 132, size: 8, col: '#ffe37a', align: 'center' });
   }
-  if (g.paused) {
+  if (g.offer || g.paused) texts.length = 0; // only the menu text while a menu is open
+  if (g.offer) {
     b.fillStyle = 'rgba(16,20,40,0.55)'; b.fillRect(0, 0, T.W, T.H);
-    panel(b, 102, 44, 180, 118);
-    texts.push({ s: ui.t.paused, x: T.W / 2, y: 52, size: 12, col: '#ffe37a', align: 'center' });
-    ui.pauseItems.forEach((s, i) => texts.push({ s: (i === ui.pauseSel ? '▶ ' : '   ') + s, x: 122, y: 76 + i * 14, size: 8, col: i === ui.pauseSel ? '#ffffff' : '#9fb0d0', align: 'left' }));
-    texts.push({ s: ui.t.pauseHelp, x: T.W / 2, y: 148, size: 8, col: '#9fb0d0', align: 'center' });
+    panel(b, 82, 48, 220, 104);
+    texts.push({ s: ui.t.offer1, x: T.W / 2, y: 56, size: 12, col: '#ffe37a', align: 'center' });
+    ui.t.offer2.split('\n').forEach((s, i) => texts.push({ s, x: T.W / 2, y: 78 + i * 11, size: 8, col: '#ffffff', align: 'center' }));
+    ui.t.offerItems.forEach((s, i) => texts.push({ s: (i === ui.pauseSel ? '▶ ' : '   ') + s, x: 134, y: 108 + i * 14, size: 8, col: i === ui.pauseSel ? '#ffffff' : '#9fb0d0', align: 'left' }));
+    texts.push({ s: ui.t.pauseHelp, x: T.W / 2, y: 138, size: 8, col: '#9fb0d0', align: 'center' });
+  } else if (g.paused) {
+    b.fillStyle = 'rgba(16,20,40,0.55)'; b.fillRect(0, 0, T.W, T.H);
+    panel(b, 102, 30, 180, 146);
+    texts.push({ s: ui.t.paused, x: T.W / 2, y: 38, size: 12, col: '#ffe37a', align: 'center' });
+    ui.pauseItems.forEach((s, i) => texts.push({ s: (i === ui.pauseSel ? '▶ ' : '   ') + s, x: 122, y: 60 + i * 14, size: 8, col: i === ui.pauseSel ? '#ffffff' : '#9fb0d0', align: 'left' }));
+    texts.push({ s: ui.t.pauseHelp, x: T.W / 2, y: 162, size: 8, col: '#9fb0d0', align: 'center' });
   }
   return texts;
 }
 
-function ground(b, y) {
-  for (let x = 0; x < T.W; x += 16) { b.drawImage(SPR.tiles.grass[(x / 16) % 2], x, y); for (let j = y + 16; j < T.H; j += 16) b.drawImage(SPR.tiles.dirt[(x / 16 + j) % 3], x, j); }
+export function ground(b, y, th = 'field') {
+  const G = GROUND[th] || GROUND.field;
+  for (let x = 0; x < T.W; x += 16) { b.drawImage(SPR.tiles[G[1]][(x / 16) % 2], x, y); for (let j = y + 16; j < T.H; j += 16) b.drawImage(SPR.tiles[G[0]][(x / 16 + j) % 3], x, j); }
 }
 
 export function renderTitle(b, tf, ui, save, sel) {
@@ -630,9 +644,9 @@ export function renderTitle(b, tf, ui, save, sel) {
   texts.push({ s: ui.t.title2, x: T.W / 2, y: 44, size: 14, col: '#ffffff', align: 'center' });
   texts.push({ s: ui.t.sub, x: T.W / 2, y: 62, size: 8, col: '#17324d', align: 'center', plain: true });
   // one world per page: 3 stages and the boss
-  const per = 4, pages = Math.ceil(STAGES.length / per), page = Math.floor(sel / per);
+  const per = 4, pages = Math.ceil(STAGES.length / per), page = Math.max(0, Math.floor(sel / per));
   const bw = 62, gap = 8, x0 = (T.W - (per * bw + (per - 1) * gap)) / 2;
-  texts.push({ s: (page > 0 ? '◀  ' : '    ') + ui.t.worlds[page] + (page < pages - 1 ? '  ▶' : '    '), x: T.W / 2, y: 76, size: 8, col: '#17324d', align: 'center', plain: true });
+  texts.push({ s: '◀  ' + ui.t.worlds[page] + (page < pages - 1 ? '  ▶' : '    '), x: T.W / 2, y: 76, size: 8, col: '#17324d', align: 'center', plain: true });
   for (let k = 0; k < per; k++) {
     const i = page * per + k;
     if (i >= STAGES.length) break;
@@ -643,15 +657,22 @@ export function renderTitle(b, tf, ui, save, sel) {
     const best = save.best[i];
     if (!open) texts.push({ s: ui.t.locked, x: x + bw / 2, y: y + 24, size: 8, col: '#8a93a6', align: 'center' });
     else if (best) {
-      b.drawImage(SPR.items.star.c, x + 6, y + 21);
-      texts.push({ s: best.stars + '/' + best.total, x: x + 18, y: y + 21, size: 8, col: '#ffe37a', align: 'left' });
+      if (STAGES[i].starTotal) b.drawImage(SPR.items.star.c, x + 6, y + 21);
+      if (STAGES[i].starTotal) texts.push({ s: ui.starsOf(i) + '/' + STAGES[i].starTotal, x: x + 18, y: y + 21, size: 8, col: '#ffe37a', align: 'left' });
       if (best.dol) b.drawImage(SPR.items.dol.c, x + 44, y + 25);
       texts.push({ s: ui.t.done, x: x + bw / 2, y: y + 32, size: 8, col: '#8fe36a', align: 'center' });
     } else texts.push({ s: ui.t.fresh, x: x + bw / 2, y: y + 24, size: 8, col: '#cfe0ff', align: 'center' });
     if (cur) rect(b, '#ffe37a', x + bw / 2 - 2, y + 46 + (Math.floor(tf / 15) % 2), 4, 3);
   }
+  if (page === 0) { // the friends' room, left of the first stage
+    const cur = sel < 0, x = 7, y = 90, tw = 42; rect(b, cur ? '#ffe37a' : '#141828', x - 1, y - 1, tw + 2, 44); rect(b, '#6b3f7a', x, y, tw, 42); rect(b, '#5a3468', x, y + 30, tw, 12);
+    const s = SPR.outfits.straw; b.drawImage(s.c, x + 21 - (s.w >> 1), y + 6); b.drawImage(SPR.outfits.dol.c, x + 11, y + 18);
+    texts.push({ s: ui.t.roomShort, x: x + tw / 2, y: y + 31, size: 8, col: '#ffffff', align: 'center' });
+    if (ui.fresh) { rect(b, '#e0445a', x + tw - 9, y - 4, 12, 11); rect(b, '#ffffff', x + tw - 4, y - 2, 2, 5); rect(b, '#ffffff', x + tw - 4, y + 4, 2, 2); }
+    if (cur) rect(b, '#ffe37a', x + tw / 2 - 2, y + 46 + (Math.floor(tf / 15) % 2), 4, 3);
+  }
   for (let k = 0; k < pages; k++) rect(b, k === page ? '#ffe37a' : '#17324d', T.W / 2 - pages * 5 + k * 10 + 2, 141, 6, 3);
-  if (Math.floor(tf / 30) % 2 === 0) texts.push({ s: ui.device === 'pad' ? ui.t.startPad : ui.t.start, x: T.W / 2, y: 149, size: 8, col: '#ffffff', align: 'center' });
+  if (Math.floor(tf / 30) % 2 === 0) texts.push({ s: sel < 0 ? ui.t.roomEnter : ui.device === 'pad' ? ui.t.startPad : ui.t.start, x: T.W / 2, y: 149, size: 8, col: '#ffffff', align: 'center' });
   texts.push({ s: ui.t.clickFirst, x: T.W / 2, y: 204, size: 8, col: '#ffe9c9', align: 'center' });
   return texts;
 }
@@ -710,30 +731,5 @@ export function renderIntro(b, t, ui) {
   if (t > 20) texts.push({ s: ui.t.intro1, x: T.W / 2, y: 20, size: 8, col: '#ffffff', align: 'center' });
   if (t > 200) texts.push({ s: ui.t.intro2, x: T.W / 2, y: 33, size: 8, col: '#ffe37a', align: 'center' });
   if (t > 40 && Math.floor(t / 30) % 2 === 0) texts.push({ s: ui.device === 'pad' ? ui.t.skipPad : ui.t.skip, x: T.W - 8, y: 204, size: 8, col: '#ffffff', align: 'right' });
-  return texts;
-}
-
-export function renderEnding(b, t, ui, save) {
-  const texts = [];
-  background(b, 'field', t * 0.4, t);
-  ground(b, 184);
-  for (let k = 0; k < 16; k++) {
-    const x = (k * 53 + 20) % T.W, y = 190 - ((t * (0.6 + (k % 5) * 0.2) + k * 40) % 220);
-    item(b, SPR.items.star, x, y);
-  }
-  const ids = ['pani', 'gombi', 'tai', 'luna', 'goldie'];
-  ids.forEach((id, i) => {
-    const hop = Math.round(Math.abs(Math.sin(t / 9 + i * 0.8)) * 8);
-    drawChar(b, id, 104 + i * 44, 184 - hop, i < 3 ? 1 : -1, poseOf(hop > 1 ? { onGround: false, vy: -1 } : { onGround: true, vx: 0, frame: t }));
-  });
-  panel(b, 52, 18, 280, 96);
-  texts.push({ s: ui.t.end1, x: T.W / 2, y: 26, size: 16, col: '#ffe37a', align: 'center' });
-  let st = 0, tot = 0, dl = 0, dt = 0;
-  save.best.forEach((bst, i) => { if (bst) { st += bst.stars; dl += bst.dol ? 1 : 0; } tot += STAGES[i].starTotal || 0; dt += STAGES[i].dolTotal || 0; });
-  texts.push({ s: ui.t.stars + '  ' + st + ' / ' + tot + '     ' + ui.t.dol + '  ' + dl + ' / ' + dt, x: T.W / 2, y: 52, size: 8, col: '#ffffff', align: 'center' });
-  texts.push({ s: ui.t.end2, x: T.W / 2, y: 68, size: 8, col: '#ffffff', align: 'center' });
-  texts.push({ s: ui.t.credit1, x: T.W / 2, y: 86, size: 8, col: '#9fb0d0', align: 'center' });
-  texts.push({ s: ui.t.credit2, x: T.W / 2, y: 98, size: 8, col: '#9fb0d0', align: 'center' });
-  if (t > 90 && Math.floor(t / 30) % 2 === 0) texts.push({ s: ui.device === 'pad' ? ui.t.toTitlePad : ui.t.toTitle, x: T.W / 2, y: 124, size: 8, col: '#ffffff', align: 'center' });
   return texts;
 }

@@ -382,7 +382,28 @@ function buildTiles() {
   });
 }
 
+// ---------- outfits (rewards) ----------
+// dx, dy = where the picture sits, measured from the top left corner of the head (facing right)
+const OPAL = { o: '#2a2030', r: '#e0445a', R: '#b02c44', w: '#ffffff', W: '#d9dfea', t: '#e8c66a', T: '#c79a3c', b: '#3f7fe0', B: '#2a5bb0', y: '#ffd84a', Y: '#e0a020', p: '#ff9ab8', c: '#8fe6ff', g: '#8a6a4c', G: '#6a4d34', l: '#a88460', m: '#a678ec', k: '#3a4050', n: '#4fc24a',
+  a: 'rgba(160,225,255,0.26)', A: 'rgba(255,255,255,0.75)', s: '#9fb0d0' };
+const DOLPAL = { o: '#4a2f12', a: '#e0ad66', l: '#fff0d0', e: '#1c1c28', y: '#ffd84a', g: '#7d8f3a', s: '#b97f3f' };
+const OUTFIT_ART = {
+  scarf: { dx: 1, dy: 11, rows: ['.oooooooooooooo.', 'orrwwrrrrrrwwrro', 'oRrwwrrrrrrwwrRo', '.ooooorroorrooo.', '.....orRoorRo...', '.....owwoowwo...', '.....oooooooo...'] },
+  straw: { dx: -3, dy: -3, rows: ['.......oooooooooo.......', '......ottttttttttTo.....', '......otttttttttTTo.....', '......orrrrrrrrrrRo.....', '.oooooorrrrrrrrrrRooooo.', 'ottttttttttttttttttttTTo', '.oooooooooooooooooooooo.'] },
+  party: { dx: 4, dy: -9, rows: ['....yy....', '...yyyy...', '....oo....', '...obbo...', '...oywo...', '..obbbbo..', '..owwbbo..', '..obbwwo..', '.obbbbbbo.', '.oyybbyyo.', 'obbbyybbbo', 'oooooooooo'] },
+  beanie: { dx: 1, dy: -5, rows: ['......owwo......', '.....owwwwo.....', '......owwo......', '....oooooooo....', '...ommmmmmmmo...', '..ommwmmmmwmmo..', '..owwwmmmmwwwo..', '.owWwWwWwWwWwWo.', '.owWwWwWwWwWwWo.', '..oooooooooooo..'] },
+  detective: { dx: -1, dy: -4, rows: ['.......oooooo.......', '.....oogllgggoo.....', '....ogglgggglggo....', '...oglggGglggggGo...', '...ogggglgggglgGo...', '..oGGGGGGGGGGGGGGo..', '.oggglgggggglggggGo.', 'oGGGGGoooooooooGGGGo', '.oooooo.......ooooo.'] },
+  chef: { dx: 2, dy: -7, rows: ['...ooo..ooo...', '.oowwwoowwwoo.', 'owwwwwwwwwwwWo', 'owwwwwwwwwwwWo', 'owwwwwwwwwwWWo', '.owwwwwwwwwWo.', '..owwwwwwwWo..', '..owWwWwWwWo..', '..owwwwwwwWo..', '..oooooooooo..'] },
+  crown: { dx: 2, dy: -4, rows: ['.o....oo....o.', 'oyo..oyyo..oyo', 'oyyooyyyyooyyo', 'oyyyyyrryyyyyo', 'oyyyyyrryyyyYo', 'oycyyyyyyyycYo', 'oYYYYYYYYYYYYo', '.oooooooooooo.'] },
+  helmet: { dx: -3, dy: -4, rows: ['........ssssssss........', '.....sssaaaaaaaasss.....', '....saaaaaaaaaaaaaas....', '...saaAAaaaaaaaaaaaas...', '..saaAAaaaaaaaaaaaaaas..', '..saAAaaaaaaaaaaaaaaas..', '.saaAaaaaaaaaaaaaaaaaas.', '.saaAaaaaaaaaaaaaaaaaas.', '.saaaaaaaaaaaaaaaaaaaas.', '.saaaaaaaaaaaaaaaaaaaas.', '.saaaaaaaaaaaaaaaaaaaas.', '.saaaaaaaaaaaaaaaaaaaas.', '..saaaaaaaaaaaaaaaaaas..', '..saaaaaaaaaaaaaaaaaas..', '...saaaaaaaaaaaaaaaas...', '....saaaaaaaaaaaaaas....', '...okkkkkkkkkkkkkkkko...', '...owwwwwwryywwwwwwwo...', '....oooooooooooooooo....'] },
+  dol: { dx: -1, dy: -7, pal: DOLPAL, rows: ['...............o.o..', '..oo.........ooaoao.', '.oaao.......oaaaeyao', 'oaao.ao.oooogaaaeeao', 'oa...ooaaaaggaaaallo', 'oaoooaaasasagaaoooo.', '.oaaaaaaoaaaooooao..', '..oooooao..oao..oo..', '......oo....oo......'] },
+};
+// what each friend wears now; set by main.js from the save data
+export const WEAR = { gombi: null, tai: null, luna: null };
+
 export function initSprites() {
+  SPR.outfits = {};
+  for (const k in OUTFIT_ART) { const d = OUTFIT_ART[k]; SPR.outfits[k] = { ...mk(d.rows, d.pal || OPAL), dx: d.dx, dy: d.dy }; }
   for (const id in DEF) {
     const d = DEF[id], pal = PAL[id];
     const o = { tailAt: d.tailAt, packAt: d.packAt };
@@ -452,5 +473,7 @@ export function drawChar(ctx, id, fx, fy, face, pose) {
   put(ctx, ch.leg, fx, fy, face, -1 + g('legF')[0], -ch.leg.h + g('legF')[1]);
   put(ctx, ch.torso, fx, fy, face, -5 + g('torso')[0], body + g('torso')[1]);
   put(ctx, p.blink ? ch.headB : ch.head, fx, fy, face, -9 + g('head')[0], body + 1 - ch.head.h + g('head')[1]);
+  const wear = SPR.outfits[WEAR[id]];
+  if (wear) put(ctx, wear, fx, fy, face, -9 + g('head')[0] + wear.dx, body + 1 - ch.head.h + g('head')[1] + wear.dy);
   put(ctx, ch.arm, fx, fy, face, 2 + g('armF')[0], body + g('armF')[1]);
 }

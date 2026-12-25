@@ -1,7 +1,7 @@
 // Deterministic fixed-step simulation (plan T1): update(g, input) only.
-import { T } from './tuning.js?v=acb04122';
-import { buildLevel } from './levels.js?v=acb04122';
-import { sfx } from './audio.js?v=acb04122';
+import { T } from './tuning.js?v=1ec5c5a5';
+import { buildLevel } from './levels.js?v=1ec5c5a5';
+import { sfx } from './audio.js?v=1ec5c5a5';
 
 const EPS = 0.001;
 const TS = T.TILE;
@@ -12,8 +12,11 @@ function rnd(g) {
   return g.seed / 4294967296;
 }
 
-export function newGame(stage = 0, assist = false) {
+// had = the star pieces of this stage that were collected in an earlier run (their numbers)
+export function newGame(stage = 0, assist = false, had = []) {
   const L = buildLevel(stage);
+  let si = 0; const old = new Set(had);
+  for (const e of L.ents) if (e.type === 'star') { e.si = si++; e.old = old.has(e.si); }
   const g = {
     L, stage, theme: L.theme, seed: 12345, frame: 0, time: 0, state: 'play', paused: false, shake: 0,
     cam: { x: 0 }, parts: [], trail: [], bolts: [], shots: [], waves: [], sweep: null, solids: [], hint: -1,
@@ -22,7 +25,7 @@ export function newGame(stage = 0, assist = false) {
     toast: null, toastT: 0, banner: null, bannerT: 0, clearT: 0,
     cp: { x: L.start.x, y: L.start.y }, safe: { x: L.start.x, y: L.start.y },
     boss: L.ents.find((e) => e.type === 'boss') || null,
-    assist, maxHp: assist ? 5 : T.HP,
+    saved: false, news: [], union: 0, assist, maxHp: assist ? 5 : T.HP, fails: 0, offer: false, offered: false,
   };
   g.p = {
     x: L.start.x, y: L.start.y, vx: 0, vy: 0, face: 1, ci: 0,
@@ -79,7 +82,39 @@ function hurt(g, dir) {
   p.dashT = 0; p.pound = 0; p.spinT = 0; p.hangT = 0;
   g.shake = Math.max(g.shake, 6);
   sfx('hurt');
-  if (p.hp <= 0) { p.deadT = 40; g.retries++; }
+  if (p.hp <= 0) { p.deadT = 40; g.retries++; g.fails++; }
+}
+
+// Where to stand after a fall: on the ground the player left, at least SAFE_EDGE tiles from a pit, spikes
+// or a moving floor. On a small island: its middle.
+function safeX(g, x, ty) {
+  const L = g.L, tx = Math.floor(x / TS), M = Math.ceil(T.SAFE_EDGE) + 1;
+  const floor = (cx) => { const c = L.at(cx, ty); return (c === '#' || c === '=' || c === 'I') && L.at(cx, ty - 1) !== '^'; };
+  const side = (d) => { // distance to the edge in tiles; a wall is not an edge
+    for (let k = 1; k <= M; k++) { if (L.solid(tx + d * k, ty - 1)) return { n: k, wall: true }; if (!floor(tx + d * k)) return { n: k, wall: false }; }
+    return { n: 99, wall: true };
+  };
+  const l = side(-1), r = side(1), need = T.SAFE_EDGE * TS;
+  let lo = l.wall ? -Infinity : (tx - l.n + 1) * TS + need, hi = r.wall ? Infinity : (tx + r.n) * TS - need;
+  if (lo > hi) { // too narrow for both margins
+    const a = (tx - l.n + 1) * TS, b = (tx + r.n) * TS;
+    return (a + b) / 2;
+  }
+  if (l.n < 99 && l.wall) lo = Math.max(lo, (tx - l.n + 1) * TS + T.HW + 1);
+  if (r.n < 99 && r.wall) hi = Math.min(hi, (tx + r.n) * TS - T.HW - 1);
+  if (lo > hi) return l.wall ? lo : hi; // between a wall and an edge: beside the wall
+  return Math.max(lo, Math.min(hi, x));
+}
+
+// Falling twice into the same wide gap: a helper platform appears there and stays.
+function pitFall(g, x) {
+  for (const e of g.L.ents) {
+    if (e.type !== 'aid' || e.on || x < e.from * TS - 8 || x > (e.to + 1) * TS + 8) continue;
+    if (++e.n < T.AID_FALLS) continue;
+    e.on = true;
+    for (let i = 0; i < e.w; i++) { g.L.set(e.tx + i, e.ty, '='); burst(g, (e.tx + i) * TS + 8, e.ty * TS + 4, 5, ['#ffe37a', '#ffffff'], 1.8, 26, 0); }
+    toast(g, 'aidOn', 170); sfx('found');
+  }
 }
 
 function resetPuzzle(g) {
@@ -466,7 +501,7 @@ function playerUpdate(g, inp) {
     const ty = Math.floor((p.y + 1) / TS);
     const a = L.at(Math.floor((p.x - T.HW) / TS), ty), b = L.at(Math.floor((p.x + T.HW - EPS) / TS), ty);
     const above = L.at(Math.floor(p.x / TS), ty - 1);
-    if ((a === '#' || a === '=' || a === 'I') && (b === '#' || b === '=' || b === 'I') && above !== '^') { g.safe.x = p.x; g.safe.y = p.y; }
+    if ((a === '#' || a === '=' || a === 'I') && (b === '#' || b === '=' || b === 'I') && above !== '^') { g.safe.x = safeX(g, p.x, ty); g.safe.y = p.y; }
   }
 
   // spikes
@@ -480,7 +515,8 @@ function playerUpdate(g, inp) {
   if (p.y > L.h * TS + 40 && p.deadT <= 0) {
     if (!g.assist) p.hp--;
     sfx('hurt'); g.shake = 6;
-    if (p.hp <= 0) { p.deadT = 30; g.retries++; }
+    pitFall(g, p.x);
+    if (p.hp <= 0) { p.deadT = 30; g.retries++; g.fails++; }
     else respawn(g, false);
   }
 }
@@ -607,7 +643,7 @@ function entitiesUpdate(g) {
         break;
       case 'flag':
         if (!e.on && overlap(p, e.x, e.y, 6, 20)) {
-          e.on = true; e.onT = 50; g.cp.x = e.x; g.cp.y = e.y; toast(g, 'cp', 90); sfx('cp');
+          e.on = true; e.onT = 50; g.cp.x = e.x; g.cp.y = e.y; g.safe.x = e.x; g.safe.y = e.y; g.fails = 0; toast(g, 'cp', 90); sfx('cp');
           burst(g, e.x, e.y - 16, 8, ['#f6d34a', '#ffffff'], 1.6, 18, 0);
         }
         if (e.onT > 0) e.onT--;
@@ -691,13 +727,17 @@ function bossUpdate(g) {
       break;
     case 'rise':
       e.y -= 1.2;
-      if (e.y <= B.hoverY) { e.y = B.hoverY; e.st = 'hover'; e.t = 0; e.ph = Math.asin(Math.max(-1, Math.min(1, (e.x - mid) / B.hoverAmp))); }
+      if (e.y <= B.hoverY) { e.y = B.hoverY; e.st = 'hover'; e.t = 0; e.mt = 0; e.rest = 0; e.rested = false; e.ph = Math.asin(Math.max(-1, Math.min(1, (e.x - mid) / B.hoverAmp))); }
       break;
     case 'hover': {
-      harmful = true;
-      e.x = mid + Math.sin(e.ph + e.t / 75) * B.hoverAmp;
-      e.y = B.hoverY + Math.sin(e.t / 23) * 3;
-      if (e.t % B.bolt === 40) { g.bolts.push({ x: e.x, y: e.y, vy: 0.5 }); sfx('tick'); }
+      // It sweeps between the two platforms and rests at each end: then it cannot hurt and is easy to reach.
+      const s = Math.sin(e.ph + e.mt / 75);
+      if (e.rest > 0) e.rest--;
+      else { e.mt++; if (Math.abs(s) > 0.985 && !e.rested && Math.abs(mid + s * B.hoverAmp - e.x) < 8) { e.rest = B.rest; e.rested = true; } else if (Math.abs(s) < 0.8) e.rested = false; }
+      harmful = e.rest <= 0;
+      e.x += (mid + s * B.hoverAmp - e.x) * 0.12;
+      e.y += (B.hoverY + (e.rest > 0 ? 8 : Math.sin(e.t / 23) * 3) - e.y) * 0.2;
+      if (e.t % B.bolt === 40 && e.rest <= 0) { g.bolts.push({ x: e.x, y: e.y, vy: 0.5 }); sfx('tick'); }
       // stomp on the top
       const top = e.y - e.h;
       if (p.deadT <= 0 && Math.abs(p.x - e.x) < e.w / 2 + T.HW - 2 && p.vy > 0 && p.y >= top && p.y - p.vy <= top + 6) {
@@ -1030,7 +1070,11 @@ export function update(g, inp) {
   puzzleUpdate(g);
   if (p.deadT > 0) {
     p.deadT--;
-    if (p.deadT === 0) { if (g.boss) resetBoss(g); respawn(g, true); }
+    if (p.deadT === 0) {
+      if (g.boss) resetBoss(g);
+      respawn(g, true);
+      if (g.fails >= T.OFFER_FAILS && !g.assist && !g.offered) { g.offered = true; g.offer = true; g.paused = true; } // main.js shows the question
+    }
   } else {
     playerUpdate(g, inp);
   }
