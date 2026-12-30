@@ -3,7 +3,7 @@ const Snd = (() => {
 
 let ctx = null, master = null, sfxBus = null, musicBus = null, on = true, musicOn = true, ducked = false;
 const vol = { music: 3, sfx: 4 };               // 0..5, 4 = the level the mix was made for
-const musicGain = () => (musicOn ? 0.5 * vol.music / 4 * (ducked ? 0.4 : 1) : 0);
+const musicGain = () => (musicOn ? 0.75 * vol.music / 4 * (ducked ? 0.4 : 1) : 0);
 const sfxGain = () => 0.8 * vol.sfx / 4;
 const buf = {};          // decoded sounds
 let loading = null;
@@ -26,7 +26,7 @@ function init() {
     sfxBus = ctx.createGain(); sfxBus.gain.value = sfxGain(); sfxBus.connect(master);
     musicBus = ctx.createGain(); musicBus.gain.value = musicGain(); musicBus.connect(master);
     loading = Promise.all(Object.keys(BANK).map(k => ctx.decodeAudioData(b64ToArrayBuffer(BANK[k])).then(b => { buf[k] = b; }, () => {})));
-    loading.then(() => { if (mus.name) startTrack(mus.name); });
+    if (mus.name) startTrack(mus.name);
   } catch (e) { ctx = null; return false; }
   return true;
 }
@@ -34,30 +34,57 @@ function preloadAudio() { init(); return loading || Promise.resolve(); }
 function resumeAudio() { if (init() && ctx.state === 'suspended') ctx.resume(); }
 function setSound(v) { on = v; if (master) master.gain.setTargetAtTime(v ? 1 : 0, ctx.currentTime, 0.03); }
 
+const last = {};   // never the same take twice in a row
 function play(name, vol = 1, rate = 1, when = 0) {
+  let n = 1; while (buf[name + '_' + n]) n++; if (n > 1) { let k = Math.floor(Math.random() * n); if (k === last[name]) k = (k + 1) % n; last[name] = k; if (k) name += '_' + k; }
   if (!ctx || !on || !buf[name] || ctx.state !== 'running') return;
   const src = ctx.createBufferSource(), g = ctx.createGain();
   src.buffer = buf[name]; src.playbackRate.value = rate; g.gain.value = vol;
   src.connect(g); g.connect(sfxBus); src.start(ctx.currentTime + when);
 }
-// ---------- music: one looping track at a time, short cross-fade on change ----------
-function startTrack(name) {
+// ---------- music: one file per piece, fetched when it is needed; at most two pieces stay unpacked ----------
+const DIR = (document.currentScript && document.currentScript.src || 'js/audio.js').replace(/audio\.js.*$/, '');
+const raw = {}, got = {}, use = [];
+let sting = null, wait = 0;
+function fetchTrack(n) {
+  return got[n] = got[n] || new Promise(ok => { const s = document.createElement('script'); s.src = DIR + 'mus_' + n + '.js?v=0f78f8ae'; s.onload = () => ok(raw[n]); s.onerror = () => { got[n] = null; s.remove(); ok(null); }; document.head.appendChild(s); });
+}
+async function unpack(n) {
+  const r = await fetchTrack(n); if (!r || !ctx) return null;
+  if (!r.buf) r.buf = ctx.decodeAudioData(b64ToArrayBuffer(r.b)).catch(() => null);
+  const i = use.indexOf(n); if (i >= 0) use.splice(i, 1); use.push(n);
+  while (use.length > 2) { const o = use.shift(); if (o !== mus.name && raw[o]) raw[o].buf = null; }
+  return r.buf;
+}
+function fadeOut(m, t = 0.25) { if (!m) return; m.gain.gain.cancelScheduledValues(ctx.currentTime); m.gain.gain.setTargetAtTime(0, ctx.currentTime, t); setTimeout(() => { try { m.src.stop(); } catch (e) { /* already stopped */ } }, t * 6000); }
+async function startTrack(name) {
   if (!ctx) return;
-  const t = ctx.currentTime;
-  if (mus.src) { const g = mus.gain, s = mus.src; g.gain.setTargetAtTime(0, t, 0.25); setTimeout(() => { try { s.stop(); } catch (e) { /* already stopped */ } }, 1500); mus.src = null; }
-  const b = buf['mus_' + name];
-  if (!b) return;
-  const src = ctx.createBufferSource(), g = ctx.createGain();
-  src.buffer = b; src.loop = true; g.gain.value = 0; g.gain.setTargetAtTime(1, t, 0.4);
-  src.connect(g); g.connect(musicBus); src.start();
-  mus.src = src; mus.gain = g;
+  if (mus.src) { fadeOut({ src: mus.src, gain: mus.gain }, name.startsWith('battle') || name === 'boss' ? 0.12 : 0.3); mus.src = null; }
+  if (!name) return;
+  const b = await unpack(name);
+  if (!b || mus.name !== name || mus.src) return;
+  const src = ctx.createBufferSource(), g = ctx.createGain(), L = raw[name].loop, quick = name.startsWith('battle') || name === 'boss';
+  src.buffer = b; src.loop = true; src.loopStart = L[0]; src.loopEnd = L[1]; g.gain.value = 0; g.gain.setTargetAtTime(1, ctx.currentTime, quick ? 0.008 : 0.35);
+  src.connect(g); g.connect(musicBus); src.start(0, L[0] + (quick ? 0.1 : 0)); mus.src = src; mus.gain = g;
+  // the pieces that can come next are fetched while this one plays
+  setTimeout(() => ({ title: ['road'], road: ['battle', 'win', 'battle2', 'shop', 'calm'], battle: ['win', 'lose'], battle2: ['boss', 'win'], calm: ['boss'] }[name] || []).reduce((p, n) => p.then(() => fetchTrack(n)), Promise.resolve()), 1500);
 }
 function hide(h) { if (!ctx) return; if (h) ctx.suspend(); else ctx.resume(); }
 const music = {
-  set(name) { if (name === mus.name) return; mus.name = name; startTrack(name); },
+  add(n, loop, b) { raw[n] = { loop, b, buf: null }; },
+  set(name) {
+    if (name === mus.name) return; clearTimeout(wait); mus.name = name;
+    if (sting) { const rest = sting.end - ctx.currentTime; if (rest > 0.2 && !/^(battle|boss)/.test(name)) { if (mus.src) startTrack(''); wait = setTimeout(() => { if (mus.name === name) startTrack(name); }, Math.max(0, rest * 1000)); return; } fadeOut(sting, 0.1); sting = null; }
+    startTrack(name);
+  },
+  async sting(n) {      // the short call after a fight; the next piece waits for it
+    clearTimeout(wait); mus.name = ''; if (!ctx) return; startTrack(''); sting = { end: ctx.currentTime + (n === 'win' ? 3.4 : 5.2), src: { stop() {} }, gain: ctx.createGain() }; const me = sting, b = await unpack(n);
+    if (!b || sting !== me || !on) return; const s = ctx.createBufferSource(); s.buffer = b; s.connect(me.gain); me.gain.gain.value = 1.15; me.gain.connect(musicOn && vol.music ? musicBus : sfxBus); s.start(); me.src = s;
+  },
   enable(v) { musicOn = v; if (musicBus) musicBus.gain.setTargetAtTime(musicGain(), ctx.currentTime, 0.1); },
   duck(v) { ducked = v; if (musicBus) musicBus.gain.setTargetAtTime(musicGain(), ctx.currentTime, 0.15); },
-  state: () => ({ name: mus.name, playing: !!mus.src, on: musicOn, loaded: Object.keys(buf).length, ctx: ctx ? ctx.state : 'none' }),
+  now: () => mus.src ? { title: '공장 앞에서', road: '어디로 갈까', battle: '고철 난투', battle2: '전력 질주', boss: '폭주의 심장', shop: '고물상', calm: '숨 고르기' }[mus.name] : '',
+  state: () => ({ name: mus.name, playing: !!mus.src, on: musicOn, loaded: Object.keys(buf).length, tracks: Object.keys(raw), unpacked: use.slice(), sting: !!sting, ctx: ctx ? ctx.state : 'none' }),
 };
 
 function setVolume(kind, v) {
@@ -71,5 +98,4 @@ const volumeState = () => ({ ...vol, musicGain: musicBus ? musicBus.gain.value :
 return { hide, preloadAudio, resumeAudio, setSound, play, music, setVolume, volumeState, vol };
 })();
 
-// silent while the page is hidden
 document.addEventListener('visibilitychange', () => Snd.hide(document.hidden));

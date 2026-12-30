@@ -1,0 +1,132 @@
+# Sound sources
+
+Package `game-sound-effects` 0.2.6 (npm). The package states CC0 1.0 for its sounds: Kenney (kenney.nl), OpenGameArt authors, Freesound authors (FSD50K, CC0 clips). Sounds were layered, cut and levelled.
+
+- opengameart/airplane-1.mp3
+- opengameart/alarm-1.mp3
+- opengameart/bell-1.mp3
+- opengameart/campfire-1.mp3
+- opengameart/car_horn-1.mp3
+- opengameart/car_start-1.mp3
+- casino-audio/card-fan-1.mp3
+- casino-audio/card-place-1.mp3
+- casino-audio/card-place-3.mp3
+- casino-audio/card-slide-1.mp3
+- casino-audio/card-slide-3.mp3
+- casino-audio/card-slide-5.mp3
+- opengameart/cash-1.mp3
+- opengameart/chain-1.mp3
+- opengameart/chime-2.mp3
+- opengameart/chime-3.mp3
+- casino-audio/chips-collide-1.mp3
+- opengameart/chop_food-1.mp3
+- opengameart/clang-2.mp3
+- opengameart/clap-1.mp3
+- interface-sounds/click_003.mp3
+- interface-sounds/click_004.mp3
+- rpg-audio/cloth1.mp3
+- interface-sounds/confirmation_001.mp3
+- interface-sounds/confirmation_002.mp3
+- interface-sounds/confirmation_003.mp3
+- opengameart/crowd-1.mp3
+- opengameart/ding-2.mp3
+- sci-fi-sounds/doorOpen_001.mp3
+- opengameart/drill-1.mp3
+- rpg-audio/dropLeather.mp3
+- opengameart/electric-1.mp3
+- interface-sounds/error_004.mp3
+- sci-fi-sounds/explosionCrunch_000.mp3
+- sci-fi-sounds/explosionCrunch_001.mp3
+- sci-fi-sounds/explosionCrunch_002.mp3
+- sci-fi-sounds/explosionCrunch_003.mp3
+- sci-fi-sounds/explosionCrunch_004.mp3
+- impact-sounds/footstep_concrete_001.mp3
+- impact-sounds/footstep_concrete_003.mp3
+- opengameart/ground_slam-1.mp3
+- opengameart/ground_slam-2.mp3
+- opengameart/ground_slam-4.mp3
+- opengameart/gunshot-3.mp3
+- opengameart/hammer-1.mp3
+- opengameart/heartbeat-1.mp3
+- opengameart/helicopter-1.mp3
+- opengameart/helicopter-2.mp3
+- opengameart/hiss-1.mp3
+- opengameart/hiss-2.mp3
+- opengameart/hiss-3.mp3
+- opengameart/hiss-4.mp3
+- opengameart/ice-1.mp3
+- opengameart/ice-2.mp3
+- opengameart/ice-3.mp3
+- impact-sounds/impactBell_heavy_000.mp3
+- impact-sounds/impactBell_heavy_001.mp3
+- impact-sounds/impactBell_heavy_002.mp3
+- impact-sounds/impactBell_heavy_003.mp3
+- impact-sounds/impactBell_heavy_004.mp3
+- impact-sounds/impactGeneric_light_002.mp3
+- impact-sounds/impactGlass_heavy_001.mp3
+- impact-sounds/impactGlass_light_002.mp3
+- impact-sounds/impactGlass_medium_001.mp3
+- impact-sounds/impactMetal_heavy_000.mp3
+- impact-sounds/impactMetal_heavy_001.mp3
+- impact-sounds/impactMetal_heavy_002.mp3
+- impact-sounds/impactMetal_heavy_003.mp3
+- impact-sounds/impactMetal_medium_001.mp3
+- impact-sounds/impactMining_000.mp3
+- impact-sounds/impactPlate_heavy_000.mp3
+- impact-sounds/impactPlate_heavy_001.mp3
+- impact-sounds/impactPlate_heavy_002.mp3
+- impact-sounds/impactPlate_heavy_003.mp3
+- impact-sounds/impactPlate_heavy_004.mp3
+- impact-sounds/impactPlate_light_001.mp3
+- impact-sounds/impactPlate_light_003.mp3
+- impact-sounds/impactPunch_heavy_000.mp3
+- impact-sounds/impactPunch_heavy_001.mp3
+- impact-sounds/impactPunch_heavy_002.mp3
+- impact-sounds/impactPunch_medium_000.mp3
+- impact-sounds/impactPunch_medium_001.mp3
+- impact-sounds/impactPunch_medium_002.mp3
+- impact-sounds/impactPunch_medium_003.mp3
+- impact-sounds/impactSoft_heavy_001.mp3
+- impact-sounds/impactSoft_heavy_002.mp3
+- impact-sounds/impactTin_medium_002.mp3
+- impact-sounds/impactWood_heavy_001.mp3
+- rpg-audio/knifeSlice.mp3
+- sci-fi-sounds/lowFrequency_explosion_001.mp3
+- rpg-audio/metalPot1.mp3
+- rpg-audio/metalPot2.mp3
+- rpg-audio/metalPot3.mp3
+- interface-sounds/pluck_001.mp3
+- opengameart/pop-2.mp3
+- opengameart/pop-3.mp3
+- opengameart/roar-2.mp3
+- opengameart/roar-4.mp3
+- opengameart/slap-1.mp3
+- opengameart/spring-2.mp3
+- opengameart/steam_whistle-1.mp3
+- opengameart/steam_whistle-2.mp3
+- sci-fi-sounds/thrusterFire_000.mp3
+- sci-fi-sounds/thrusterFire_001.mp3
+- interface-sounds/tick_001.mp3
+- interface-sounds/tick_002.mp3
+- opengameart/unlock-2.mp3
+- opengameart/whip-1.mp3
+- opengameart/whoosh-1.mp3
+- opengameart/whoosh-2.mp3
+- opengameart/whoosh-3.mp3
+- opengameart/whoosh-4.mp3
+- opengameart/whoosh-5.mp3
+- opengameart/wind-1.mp3
+- opengameart/wind-3.mp3
+- opengameart/wrench-1.mp3
+- opengameart/wrench-2.mp3
+- digital-audio/zap1.mp3
+- opengameart/zipper-1.mp3
+
+# Music
+
+Written for this game and played with recordings of real instruments. All instrument recordings are CC0 1.0 (public domain):
+
+- Big Rusty Drums, Meatbass, Swagbass, Weresax, War Tuba, Black And Green Guitars: Karoryfer Lecolds (github.com/sfzinstruments)
+- VSCO 2 Community Edition (trumpet, trombone, clarinet, cellos) and Versilian Community Sample Library (tenor saxophone, piano, vibraphone, anvil, brake drum): Versilian Studios (github.com/sgossner)
+
+The drum parts are performances of human drummers from the Groove MIDI Dataset by Google LLC (magenta.tensorflow.org/datasets/groove), used under CC BY 4.0. Bars were cut and played on another drum kit.
