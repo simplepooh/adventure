@@ -71,7 +71,7 @@ const Eng = (() => {
   function intent(f, e) {
     if (e.stun) return { d: 0, h: 1, sh: 0, str: 0, dust: 0, wire: 0, dr: 0, heal: 0, brk: 0, call: 0, total: 0, net: 0, stun: true };
     const m = move(e), d = m.d ? Math.round(m.d * f.dm) + e.str : 0, total = d * m.h;
-    return { ...m, d, total, net: Math.max(0, total - e.ch) };
+    return { ...m, d, total, net: Math.max(0, d - e.ch) * m.h };   // chill lowers every single hit
   }
   const incoming = f => f.e.reduce((a, e) => a + (e.hp > 0 ? intent(f, e).net : 0), 0);
   const alive = f => f.e.filter(e => e.hp > 0).length;
@@ -191,7 +191,7 @@ const Eng = (() => {
     const m = intent(f, e); e.sh = 0; e.bk = 0;
     g.push({ t: 'act', i, m });
     if (m.stun) { e.stun = 0; e.mv++; g.push({ t: 'wake', i }); return g; }
-    if (m.d) { const x = [], cold = m.total - m.net; e.ch = has(f, 'coolant') ? Math.max(0, e.ch - m.total) : 0; const b = hurtMe(f, m.net, x); g.push({ t: 'hurt', i, n: m.net - b, b, cold }, ...x); }
+    if (m.d) { const x = [], cold = m.total - m.net; e.ch = has(f, 'coolant') ? Math.max(0, e.ch - m.d) : 0; const b = hurtMe(f, m.net, x); g.push({ t: 'hurt', i, n: m.net - b, b, cold }, ...x); }
     if (m.sh) { const n = has(f, 'cutter') ? m.sh >> 1 : m.sh; e.sh += n; g.push({ t: 'eshield', i, n }); }
     if (m.heal) f.e.forEach((x, j) => { if (x.hp > 0 && x.hp < x.max) { const n = Math.min(m.heal, x.max - x.hp); x.hp += n; g.push({ t: 'eheal', i: j, n }); } });
     if (m.dr) { f.drain += m.dr; g.push({ t: 'drain', i, n: m.dr }); }

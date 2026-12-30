@@ -51,7 +51,7 @@ function cardHTML(c, { q, lv, cls = '', extra = '', tag = 'div' } = {}) {
   const who = K.o === 'S' ? `` : "";
   return `<${tag} class="card o-${K.o} k-${K.t} r-${K.r} f-${fxOf(K)} ${c.up ? 'up' : ''} ${cls}" data-id="${c.id}"><span class="cost">${K.no ? '×' : s.c}</span><div class="art"><img src="pic/cards/${c.id}.webp" alt="" draggable="false"></div><div class="nums">${nums(K, s, lv)}</div>${who}<h3>${K.n}${c.up ? '+' : ''}</h3><ul class="${len > 23 || L.length > 3 ? 'long' : L.length > 2 || len > 17 ? 'mid' : ''}">${L.join('')}</ul><div class="kind">${NAME[K.o]} · ${KIND[K.t]}${RAR[K.r] ? ' · ' + RAR[K.r] : ''}</div>${extra}</${tag}>`;
 }
-const WORDS = { '이어받기': '이번 턴 바로 앞의 친구 카드가 다른 친구의 것이면 더해지는 효과', '셋째': '이번 턴에 세 번째 이후로 쓰면 더해지는 효과', '계산': '다음 공격의 첫 타격에 그만큼 피해를 더하고 사라짐', '냉각': '상대의 다음 공격 피해를 그만큼 줄이고 사라짐', '남기기': '턴이 끝나도 손에 남음', '한 번만': '쓰면 이번 전투에서 빠짐', '작전': '전투가 끝날 때까지 효과가 이어짐', '보호막': '받을 피해를 막음. 다음 내 턴이 시작되면 사라짐', '정지': '큰 공격을 준비하는 상대에게 그 턴 안에 정해진 피해를 주면 공격이 취소됨', '반격 전류': '공격 카드로 때릴 때마다 피해를 돌려받음' };
+const WORDS = { '이어받기': '이번 턴 바로 앞의 친구 카드가 다른 친구의 것이면 더해지는 효과', '셋째': '이번 턴에 세 번째 이후로 쓰면 더해지는 효과', '계산': '다음 공격의 첫 타격에 그만큼 피해를 더하고 사라짐', '냉각': '상대의 다음 공격을 한 대마다 그만큼 약하게 하고 사라짐. 8×4 공격에 냉각 7이면 1×4', '남기기': '턴이 끝나도 손에 남음', '한 번만': '쓰면 이번 전투에서 빠짐', '작전': '전투가 끝날 때까지 효과가 이어짐', '보호막': '받을 피해를 막음. 다음 내 턴이 시작되면 사라짐', '정지': '큰 공격을 준비하는 상대에게 그 턴 안에 정해진 피해를 주면 공격이 취소됨', '반격 전류': '공격 카드로 때릴 때마다 피해를 돌려받음' };
 const words = c => { const t = lines(c).join(' ') + (Eng.BY[c.id].t === 'P' ? '작전' : ''); return Object.keys(WORDS).filter(w => t.includes(w)); };
 
 // ---------- background ----------
@@ -297,7 +297,7 @@ function foeStates(e) {
   const A = [], D = DF(e); if (e.hp <= 0) return A;
   if (D.th) A.push(['thorn', 'thorn', D.th, '반격 전류', `공격 카드로 때릴 때마다 피해 ${nl(D.th)} 돌려받습니다.`, 'bad']);
   if (D.lead) A.push(['lead', 'lead', '', '지휘선', '이 상대가 멈추면 호위 드론도 모두 떨어집니다.', 'info']);
-  if (e.ch) A.push(['cold', 'cold', e.ch, '냉각', `다음 공격의 피해가 ${e.ch} 줄고, 공격한 뒤 사라집니다.`, 'good']);
+  if (e.ch) A.push(['cold', 'cold', e.ch, '냉각', `다음 공격이 한 대마다 ${e.ch}씩 약해지고, 공격한 뒤 사라집니다.`, 'good']);
   if (e.str) A.push(['str', 'up', e.str, '공격력 상승', `공격 한 번마다 피해가 ${e.str} 늘어납니다.`, 'bad']);
   return A;
 }
@@ -306,7 +306,7 @@ const tier = n => (n >= 20 ? 'atk3' : n >= 10 ? 'atk2' : 'atk1');
 function intents(e, m) {
   if (m.stun) return [['stun', '정지', '이번 턴에는 아무것도 하지 못합니다.', 'st']];
   const A = [];
-  if (m.d) A.push([tier(m.net), m.net < m.total ? m.net : m.h > 1 ? `${m.d}<small>×${m.h}</small>` : m.d, `공격해서 피해 ${nl(m.net)} 주려고 합니다.` + (m.h > 1 ? ` (${m.d} × ${m.h}번)` : '') + (m.net < m.total ? ` 냉각으로 ${m.total}에서 줄었습니다.` : ''), (m.net < m.total ? 'less ' : '') + (m.net >= 20 ? 'hv' : '')]);
+  if (m.d) A.push([tier(m.net), m.h > 1 ? `${m.net / m.h}<small>×${m.h}</small>` : m.net, `공격해서 피해 ${nl(m.net)} 주려고 합니다.` + (m.h > 1 ? ` (${m.net / m.h} × ${m.h}번)` : '') + (m.net < m.total ? ` 냉각: ${m.h > 1 ? '한 대마다 ' : ''}${m.d} → ${m.net / m.h}` : ''), (m.net < m.total ? 'less ' : '') + (m.net >= 20 ? 'hv' : '')]);
   if (m.sh) A.push(['shield', m.sh, `보호막 ${nl(m.sh)} 얻으려고 합니다.`, 'sh']);
   if (m.str) A.push(['up', m.str, `힘을 모아 공격력을 ${m.str} 올리려고 합니다.`, 'up']);
   if (m.heal) A.push(['mend', m.heal, `상대 모두의 체력을 ${m.heal} 고치려고 합니다.`, 'he']);
@@ -732,7 +732,7 @@ const TIPS = [
   ['relay', 'L', () => f.hand.some(c => Eng.canPlay(f, c) && Eng.cond(f, c, null).R && Eng.side(c).ops.some(o => o[0] === 'R')), () => `방금 ${NAME[f.last]} 차례였지? 다른 친구가 이어받으면 노란 줄 효과까지 나와.`],
   ['third', 'T', () => f.hand.some(c => Eng.canPlay(f, c) && f.played >= 2 && Eng.side(c).ops.some(o => o[0] === 'T')), '첫째, 둘째… 셋째! 세 번째로 쓰면 더 세지는 카드가 있어.'],
   ['calc', 'G', () => f.calc > 0, '계산은 모아 두면 다음 공격에 한꺼번에 더해져. 턴이 바뀌어도 안 없어져!'],
-  ['chill', 'L', () => f.e.some(e => e.hp > 0 && e.ch), '냉각을 걸면 상대의 다음 공격이 그만큼 약해져. 공격을 안 하면 그대로 남고.'],
+  ['chill', 'L', () => f.e.some(e => e.hp > 0 && e.ch), '냉각을 걸면 상대의 다음 공격이 한 대마다 그만큼 약해져. 여러 번 때리는 공격에 특히 좋아. 공격을 안 하면 그대로 남고.'],
   ['idle', 'T', () => !Eng.incoming(f) && f.e.every(e => e.hp <= 0 || !Eng.intent(f, e).d), '이번엔 공격이 안 와. 막지 말고 몰아칠 때다.'],
   ['brk', 'T', () => f.e.some(e => e.hp > 0 && !e.stun && Eng.intent(f, e).brk), '저건 막기 어려워! 이번 턴에 막대가 다 찰 만큼 때리면 공격을 멈출 수 있어!'],
   ['thorn', 'L', () => f.e.some(e => e.hp > 0 && DF(e).th), '때릴 때마다 전기가 되돌아와. 여러 번보다 한 번에 세게.'],
