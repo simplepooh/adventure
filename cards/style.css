@@ -144,8 +144,8 @@ button.rt,.rt{--b:#141d25;display:grid;grid-template-columns:72px minmax(0,1fr);
 .pal img{pointer-events:none}
 
 /* ===== new inked cartoon look ===== */
-@font-face{font-family:DH;src:url(fonts/dh-ko.woff2?v=0f78f8ae);unicode-range:U+1100-11FF,U+2000-2BFF,U+3000-D7AF;font-display:swap}@font-face{font-family:DH;src:url(fonts/dh-la.woff2?v=0f78f8ae);unicode-range:U+0-24F;font-display:swap}
-@font-face{font-family:GD;src:url(fonts/gd-ko.woff2?v=0f78f8ae);unicode-range:U+1100-11FF,U+2000-2BFF,U+3000-D7AF;font-display:swap}@font-face{font-family:GD;src:url(fonts/gd-la.woff2?v=0f78f8ae);unicode-range:U+0-24F;font-display:swap}
+@font-face{font-family:DH;src:url(fonts/dh-ko.woff2?v=88ac10d1);unicode-range:U+1100-11FF,U+2000-2BFF,U+3000-D7AF;font-display:swap}@font-face{font-family:DH;src:url(fonts/dh-la.woff2?v=88ac10d1);unicode-range:U+0-24F;font-display:swap}
+@font-face{font-family:GD;src:url(fonts/gd-ko.woff2?v=88ac10d1);unicode-range:U+1100-11FF,U+2000-2BFF,U+3000-D7AF;font-display:swap}@font-face{font-family:GD;src:url(fonts/gd-la.woff2?v=88ac10d1);unicode-range:U+0-24F;font-display:swap}
 #app,body,:root,*{--big_:DH,sans-serif!important;--k_:#191119;--w_:#fffaf0}
 #app *{text-shadow:none!important;font-family:DH,sans-serif!important}
 .card ul,.card ul *{font-family:GD,sans-serif!important;-webkit-text-stroke:.4px currentColor}
@@ -273,3 +273,6 @@ button.nd.bossn{border-radius:20px!important;background:#ffd9cf!important;width:
 
 #top .hlp .crd{margin-top:14px;padding-top:12px;border-top:2px dashed #23182655;font-size:14px;opacity:.8}
 #top .now{text-align:center;margin-top:14px;opacity:.75}
+.card ul.mid{font-size:.86em!important;line-height:1.18!important;padding:.14em .2em!important;margin:.26em .4em .16em!important}
+.card ul.long{font-size:.78em!important;line-height:1.14!important;padding:.1em .15em!important;margin:.22em .35em .1em!important}.card:has(ul.long) .art{height:6.5em!important}
+.card li{text-wrap:balance}
