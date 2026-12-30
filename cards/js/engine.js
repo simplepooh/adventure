@@ -16,7 +16,7 @@ const Eng = (() => {
     { key: 'magnet', name: '자석 크레인', hp: 66, m: [[8, 1, 0, 0, 0, 0, { dr: 1 }], [15, 1], [6, 2]] },
     { key: 'repair', name: '공구 상자 로봇', hp: 32, m: [[0, 1, 0, 0, 0, 0, { heal: 7 }], [8, 1]] },
     { key: 'volt', name: '고압 변압기', hp: 88, th: 2, m: [[10, 1], [0, 1, 10, 2], [5, 3]] },
-    { key: 'reactor', name: '폭주 발전기', hp: 168, big: 1, sub: '터지기 직전의 심장', m: [[10, 1], [6, 2, 6], [0, 1, 8, 2], [32, 1, 0, 0, 0, 0, { brk: 30 }]] },
+    { key: 'reactor', name: '폭주 발전기', hp: 168, big: 1, sub: '터지기 직전의 심장', m: [[10, 1], [6, 2, 6], [0, 1, 8, 2], [32, 1, 0, 0, 0, 0, { brk: 25 }]] },
     { key: 'carrier', name: '고래 비행선', hp: 118, big: 1, lead: 1, sub: '하늘을 막은 지휘선', m: [[8, 1], [4, 3], [0, 1, 8, 1, 0, 0, { call: 1 }], [15, 1]] },
     { key: 'pod', name: '외눈 호위기', hp: 13, m: [[4, 1], [3, 2]] },
   ];
@@ -50,7 +50,7 @@ const Eng = (() => {
   ].map(([id, r, n, d]) => ({ id, r, n, d }));
   const RL = {}; RELICS.forEach(x => { RL[x.id] = x; });
   const has = (s, id) => s.rel.includes(id);
-  const LEVELS = { easy: { n: '쉬움', hp: 0.84, dmg: 1.20 }, normal: { n: '보통', hp: 0.92, dmg: 1.32 }, hard: { n: '어려움', hp: 1.00, dmg: 1.44 } };
+  const LEVELS = { easy: { n: '쉬움', hp: 0.98, dmg: 1.20 }, normal: { n: '보통', hp: 1.12, dmg: 1.32 }, hard: { n: '어려움', hp: 1.24, dmg: 1.44 } };
   const MAXHP = 72, HAND = 10, ENERGY = 3, DRAW = 5, WINHEAL = 4;
   const BY = {}; CARDS.forEach(c => { BY[c.id] = c; });
   BY.DUST = { id: 'DUST', o: 'X', t: 'X', r: 'X', n: '먼지', b: { c: 0, f: '', ops: [] }, junk: true, no: true };

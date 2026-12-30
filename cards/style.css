@@ -144,8 +144,8 @@ button.rt,.rt{--b:#141d25;display:grid;grid-template-columns:72px minmax(0,1fr);
 .pal img{pointer-events:none}
 
 /* ===== new inked cartoon look ===== */
-@font-face{font-family:DH;src:url(fonts/dh-ko.woff2?v=1ca656e5);unicode-range:U+1100-11FF,U+2000-2BFF,U+3000-D7AF;font-display:swap}@font-face{font-family:DH;src:url(fonts/dh-la.woff2?v=1ca656e5);unicode-range:U+0-24F;font-display:swap}
-@font-face{font-family:GD;src:url(fonts/gd-ko.woff2?v=1ca656e5);unicode-range:U+1100-11FF,U+2000-2BFF,U+3000-D7AF;font-display:swap}@font-face{font-family:GD;src:url(fonts/gd-la.woff2?v=1ca656e5);unicode-range:U+0-24F;font-display:swap}
+@font-face{font-family:DH;src:url(fonts/dh-ko.woff2?v=62ad74c6);unicode-range:U+1100-11FF,U+2000-2BFF,U+3000-D7AF;font-display:swap}@font-face{font-family:DH;src:url(fonts/dh-la.woff2?v=62ad74c6);unicode-range:U+0-24F;font-display:swap}
+@font-face{font-family:GD;src:url(fonts/gd-ko.woff2?v=62ad74c6);unicode-range:U+1100-11FF,U+2000-2BFF,U+3000-D7AF;font-display:swap}@font-face{font-family:GD;src:url(fonts/gd-la.woff2?v=62ad74c6);unicode-range:U+0-24F;font-display:swap}
 #app,body,:root,*{--big_:DH,sans-serif!important;--k_:#191119;--w_:#fffaf0}
 #app *{text-shadow:none!important;font-family:DH,sans-serif!important}
 .card ul,.card ul *{font-family:GD,sans-serif!important;-webkit-text-stroke:.4px currentColor}

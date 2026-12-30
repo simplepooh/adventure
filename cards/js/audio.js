@@ -47,7 +47,7 @@ const DIR = (document.currentScript && document.currentScript.src || 'js/audio.j
 const raw = {}, got = {}, use = [];
 let sting = null, wait = 0;
 function fetchTrack(n) {
-  return got[n] = got[n] || new Promise(ok => { const s = document.createElement('script'); s.src = DIR + 'mus_' + n + '.js?v=1ca656e5'; s.onload = () => ok(raw[n]); s.onerror = () => { got[n] = null; s.remove(); ok(null); }; document.head.appendChild(s); });
+  return got[n] = got[n] || new Promise(ok => { const s = document.createElement('script'); s.src = DIR + 'mus_' + n + '.js?v=62ad74c6'; s.onload = () => ok(raw[n]); s.onerror = () => { got[n] = null; s.remove(); ok(null); }; document.head.appendChild(s); });
 }
 async function unpack(n) {
   const r = await fetchTrack(n); if (!r || !ctx) return null;
