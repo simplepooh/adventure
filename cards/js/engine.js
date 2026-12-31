@@ -47,10 +47,27 @@ const Eng = (() => {
     ['echo', 'R', '메아리 방패', '내 턴이 시작될 때 보호막이 남음 (최대 12)'],
     ['heart', 'R', '태엽 심장', '한 판에 한 번, 쓰러지는 대신 기운 20으로 버팀'],
     ['pack', 'R', '여섯 칸 배낭', '매 턴 카드 1장 더 뽑기'],
+    // opened by experience
+    ['marker', 'C', '빨간 색연필', '첫 턴에 모든 상대에게 빈틈 3'],
+    ['thermos', 'C', '보온병', '정비하는 곳에 들어갈 때마다 기운 12 회복'],
+    ['coupon', 'U', '단골 도장판', '고물상의 카드와 발명품이 40% 싸짐'],
+    ['stick', 'U', '응원봉', '팀 카드를 쓸 때마다 보호막 6'],
+    ['whistle', 'U', '출발 호루라기', '강적과 보스 전투의 첫 턴에 별빛 1과 카드 1장'],
+    ['sand', 'R', '모래시계', '세 턴마다 모든 상대에게 피해 15'],
   ].map(([id, r, n, d]) => ({ id, r, n, d }));
   const RL = {}; RELICS.forEach(x => { RL[x.id] = x; });
   const has = (s, id) => s.rel.includes(id);
   const LEVELS = { easy: { n: '쉬움', hp: 0.98, dmg: 1.20 }, normal: { n: '보통', hp: 1.12, dmg: 1.32 }, hard: { n: '어려움', hp: 1.24, dmg: 1.44 } };
+  // what each step of experience opens; nothing that was open before is locked
+  const STEPS = [
+    { need: 110, k: 'cards', ids: ['G15', 'T15', 'L15'] }, { need: 160, k: 'rel', ids: ['marker', 'thermos', 'coupon'] },
+    { need: 220, k: 'cards', ids: ['G16', 'T16', 'L16'] }, { need: 280, k: 'gift', ids: [6, 7, 8] },
+    { need: 340, k: 'cards', ids: ['G17', 'T17', 'S07'] }, { need: 400, k: 'rel', ids: ['stick', 'whistle', 'sand'] },
+    { need: 460, k: 'cards', ids: ['G18', 'T18', 'L17'] }, { need: 520, k: 'cards', ids: ['G19', 'L18', 'S08'] },
+  ];
+  const LOCK = {}; STEPS.forEach((x, i) => x.ids.forEach(id => { LOCK[id] = i + 1; }));
+  const open_ = (r, id) => (LOCK[id] || 0) <= (r.un || 0);
+  const levelOf = xp => { let l = 0; for (const x of STEPS) { if (xp < x.need) break; xp -= x.need; l++; } return { lv: l, xp, need: STEPS[l] ? STEPS[l].need : 0 }; };
   const MAXHP = 72, HAND = 10, ENERGY = 3, DRAW = 5, WINHEAL = 4;
   const BY = {}; CARDS.forEach(c => { BY[c.id] = c; });
   BY.DUST = { id: 'DUST', o: 'X', t: 'X', r: 'X', n: '먼지', b: { c: 0, f: '', ops: [] }, junk: true, no: true };
@@ -63,7 +80,7 @@ const Eng = (() => {
   function shuffle(s, a) { for (let i = a.length - 1; i > 0; i--) { const j = ri(s, i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
   const side = c => (c.up ? BY[c.id].u : BY[c.id].b);
-  const needsTarget = c => side(c).ops.some(o => o[1] === 'DMG' || o[1] === 'PCD' || o[1] === 'CHILL');
+  const needsTarget = c => side(c).ops.some(o => ['DMG', 'PCD', 'CHILL', 'MARK', 'STUN'].includes(o[1]));
   const canPlay = (f, c) => !BY[c.id].no && cost(f, c) <= f.en;
   const cost = (f, c) => side(c).c;
   const move = e => { const m = DEFS[e.def].m[e.mv % DEFS[e.def].m.length]; return { d: m[0], h: m[1] || 1, sh: m[2] || 0, str: m[3] || 0, dust: m[4] || 0, wire: m[5] || 0, dr: 0, heal: 0, brk: 0, call: 0, ...m[6] }; };
@@ -78,8 +95,8 @@ const Eng = (() => {
 
   function newFight(deck, defs, hp, lv, seed, rel = [], max = MAXHP, rev = false) {
     const L = LEVELS[lv];
-    const f = { e: defs.map((d, i) => { const h = Math.round(DEFS[d].hp * L.hp); return { def: d, hp: h, max: h, sh: 0, ch: 0, str: 0, mv: defs.length > 1 && !DEFS[d].big ? i : 0, bk: 0, stun: 0 }; }),
-      hp, max, rel, rev, dm: L.dmg, hm: L.hp, drain: 0, sh: 0, en: 0, calc: 0, played: 0, used: [], last: null, nextR: false, pw: [0, 0, 0, 0, 0, 0, 0], plans: [],
+    const f = { e: defs.map((d, i) => { const h = Math.round(DEFS[d].hp * L.hp); return { def: d, hp: h, max: h, sh: 0, ch: 0, str: 0, mv: defs.length > 1 && !DEFS[d].big ? i : 0, bk: 0, stun: 0, mk: 0 }; }),
+      hp, max, rel, rev, dm: L.dmg, hm: L.hp, drain: 0, sh: 0, en: 0, calc: 0, played: 0, used: [], last: null, nextR: false, pw: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], plans: [], twice: 0, next: [0, 0], lost: 0, hard: defs.some(d => DEFS[d].big || GROUPS.E.some(g => g.includes(d))),
       hand: [], draw: deck.map(c => ({ ...c })), disc: [], out: [], turn: 0, resh: false, seed, over: null, uid: deck.length, stat: { relay: 0, dmg: 0, cards: 0, maxTurn: 0 } };
     f.draw.forEach((c, i) => { c.k = i; });
     shuffle(f, f.draw);
@@ -100,11 +117,16 @@ const Eng = (() => {
   const shield = (f, n, ev) => { f.sh += n; ev.push({ t: 'shield', n }); };
   function addCalc(f, n, ev) { if (has(f, 'abacus')) n += 4; f.calc += n; ev.push({ t: 'calc', n }); }
   const chillAll = (f, n, ev) => f.e.forEach((e, i) => { if (e.hp > 0) { e.ch += n; ev.push({ t: 'chill', i, n }); } });
+  // an opening: until the opponent acts, every blow of the friends does that much more
+  const mark = (f, i, n, ev) => { const e = f.e[i]; if (e.hp > 0) { e.mk = (e.mk || 0) + n; ev.push({ t: 'mark', i, n }); } };
+  const markAll = (f, n, ev) => f.e.forEach((e, i) => mark(f, i, n, ev));
   function startTurn(f) {
     const ev = [], first = f.turn === 0, use = id => { if (!has(f, id)) return false; ev.push({ t: 'rel', id }); return true; };
-    f.turn++; const keep = f.sh > 0 && use('echo') ? Math.min(12, f.sh) : 0; f.sh = keep; f.en = Math.max(0, ENERGY + (has(f, 'star4') && f.turn % 3 === 0 ? 1 : 0) - f.drain); f.drain = 0; f.played = 0; f.used = []; f.last = null; f.nextR = false; f.resh = false;
-    let n = DRAW + (has(f, 'pack') ? 1 : 0) + (has(f, 'star4') && f.turn % 3 === 0 ? 1 : 0);
-    if (first) { if (use('screen')) shield(f, 8, ev); if (use('ruler')) addCalc(f, 6, ev); if (use('icepack')) chillAll(f, 5, ev); if (use('cell')) { f.en++; ev.push({ t: 'energy', n: 1 }); } if (use('lens')) n += 3; }
+    f.turn++; const keep = f.sh > 0 && use('echo') ? Math.min(12, f.sh) : 0; f.sh = keep; f.en = Math.max(0, ENERGY + (has(f, 'star4') && f.turn % 3 === 0 ? 1 : 0) - f.drain); f.drain = 0; f.played = 0; f.used = []; f.last = null; f.nextR = false; f.resh = false; f.twice = 0; const nx = f.next || [0, 0]; f.next = [0, 0]; if (nx[0]) { f.en += nx[0]; ev.push({ t: 'energy', n: nx[0] }); }
+    let n = DRAW + (has(f, 'pack') ? 1 : 0) + (has(f, 'star4') && f.turn % 3 === 0 ? 1 : 0) + nx[1];
+    if (f.turn % 3 === 0 && use('sand')) { f.e.forEach((e, i) => hit(f, i, 15, ev)); if (!alive(f)) { f.over = 'win'; return ev; } }
+    if (first && f.hard && use('whistle')) { f.en++; n++; ev.push({ t: 'energy', n: 1 }); }
+    if (first) { if (use('marker')) markAll(f, 3, ev); if (use('screen')) shield(f, 8, ev); if (use('ruler')) addCalc(f, 6, ev); if (use('icepack')) chillAll(f, 5, ev); if (use('cell')) { f.en++; ev.push({ t: 'energy', n: 1 }); } if (use('lens')) n += 3; }
     if (f.hp * 2 <= f.max && use('siren')) shield(f, 3, ev);
     if (f.pw[0]) { addCalc(f, f.pw[0], ev); if (f.pw[1]) shield(f, f.pw[1], ev); }
     if (f.pw[5]) chillAll(f, f.pw[5], ev);
@@ -113,7 +135,7 @@ const Eng = (() => {
   }
   // damage to the team: shield first; the clockwork heart saves it once
   function hurtMe(f, n, ev) {
-    const b = Math.min(f.sh, n); f.sh -= b; f.hp -= n - b;
+    const b = Math.min(f.sh, n); f.sh -= b; f.hp -= n - b; f.lost = (f.lost || 0) + n - b;
     if (f.hp <= 0) { if (has(f, 'heart') && !f.rev) { f.rev = true; f.hp = 20; ev.push({ t: 'revive' }); } else { f.hp = 0; f.over = 'lose'; } }
     return b;
   }
@@ -127,7 +149,7 @@ const Eng = (() => {
   // conditions that would hold if card c were played now
   function cond(f, c, target) {
     const o = BY[c.id].o, friend = 'GTL'.includes(o);
-    return { R: friend && ((f.last !== null && f.last !== o) || f.nextR), T: f.played >= 2, C: target != null && f.e[target].hp > 0 && f.e[target].ch > 0 };
+    return { R: friend && ((f.last !== null && f.last !== o) || f.nextR), T: f.played >= 2, C: target != null && f.e[target].hp > 0 && f.e[target].ch > 0, H: target != null && f.e[target].hp > 0 && f.e[target].hp * 2 <= f.e[target].max, F: f.used.length === 3 };
   }
   function play(f, hi, target) {
     const c = f.hand[hi], K = BY[c.id], sd = side(c), ev = [];
@@ -141,28 +163,42 @@ const Eng = (() => {
     const cool = has(f, 'coolant') ? 1 : 0, nf = f.used.length, ok = o => o[0] === '-' || q[o[0]];
     if (q.R) { f.stat.relay++; ev.push({ t: 'relay', from, to: K.o }); if (f.pw[6]) f.e.forEach((e, i) => hit(f, i, f.pw[6], ev)); if (has(f, 'radio')) shield(f, 1, ev); if (f.stat.relay === 1 && has(f, 'cord')) { f.en++; ev.push({ t: 'rel', id: 'cord' }, { t: 'energy', n: 1 }); } }
     const att = K.t === 'A', extra = att ? (q.T ? f.pw[3] : 0) + (K.o === 'T' && has(f, 'grinder') ? 2 : 0) : 0;
-    let bon = 0, mult = 1, usedCalc = false, gain = false, chilled = false, dr = 0;
+    let gain = false, chilled = false, dr = 0;
+    const times = att && f.twice ? 2 : 1; if (times > 1) { f.twice--; ev.push({ t: 'twice' }); }
+    for (let rep = 0; rep < times; rep++) {
+    let bon = 0, mult = 1, usedCalc = false;
     for (const o of sd.ops) if (ok(o)) {
-      if (o[1] === 'BON') bon += o[2]; else if (o[1] === 'PFDMG') bon += o[2] * nf; else if (o[1] === 'CMULT') mult = o[2]; else if (o[1] === 'CHDMG') bon += o[2] * f.e[target].ch;
+      if (o[1] === 'BON') bon += o[2]; else if (o[1] === 'PFDMG') bon += o[2] * nf; else if (o[1] === 'CMULT') mult = o[2]; else if (o[1] === 'CHDMG') bon += o[2] * f.e[target].ch; else if (o[1] === 'SHBON') bon += Math.min(o[2], f.sh >> 1);
     }
-    const spend = () => { if (usedCalc) { f.calc = 0; usedCalc = false; } };
+    const spend = () => { if (usedCalc) { f.calc = f.pw[7] ? f.calc >> 1 : 0; usedCalc = false; } }, blow = (i, d) => hit(f, i, d + (f.e[i].mk || 0), ev);
     for (const o of sd.ops) if (ok(o)) { const v = o[2], w = o[3]; switch (o[1]) {
-      case 'DMG': for (let i = 0; i < (w || 1); i++) hit(f, target, v + bon + extra + (i === 0 && !usedCalc ? f.calc * mult : 0), ev); usedCalc = true; break;
-      case 'PCD': hit(f, target, v * f.played + bon + extra + f.calc * mult, ev); usedCalc = true; break;
-      case 'ADMG': f.e.forEach((e, i) => hit(f, i, v + bon + extra + f.calc * mult, ev)); usedCalc = true; break;
+      case 'DMG': for (let i = 0; i < (w || 1); i++) blow(target, v + bon + extra + (i === 0 && !usedCalc ? f.calc * mult : 0)); usedCalc = true; break;
+      case 'PCD': blow(target, v * f.played + bon + extra + f.calc * mult); usedCalc = true; break;
+      case 'ADMG': for (let k = 0; k < (w || 1); k++) f.e.forEach((e, i) => blow(i, v + bon + extra + (k === 0 ? f.calc * mult : 0))); usedCalc = true; break;
       case 'SH': f.sh += v; ev.push({ t: 'shield', n: v }); break;
       case 'PFSH': if (nf) { f.sh += v * nf; ev.push({ t: 'shield', n: v * nf }); } break;
+      case 'CALCSH': { const n = Math.min(v, f.calc); if (n) shield(f, n, ev); break; }
+      case 'CHSH': { const n = Math.min(v, f.e.reduce((a, e) => a + (e.hp > 0 ? e.ch : 0), 0)); if (n) shield(f, n, ev); break; }
       case 'DRAW': dr += v; break;
       case 'EN': f.en += v; ev.push({ t: 'energy', n: v }); break;
+      case 'NEXTEN': f.next = [(f.next || [0, 0])[0] + v, (f.next || [0, 0])[1] + w]; ev.push({ t: 'next' }); break;
       case 'CALC': spend(); addCalc(f, v, ev); gain = true; break;
       case 'X2CALC': { const a = Math.min(f.calc, v); f.calc += a; ev.push({ t: 'calc', n: a }); break; }
       case 'CHILL': if (f.e[target].hp > 0) { const n = v + cool; f.e[target].ch += n; ev.push({ t: 'chill', i: target, n }); } chilled = true; break;
       case 'ACHILL': chillAll(f, v + cool, ev); chilled = true; break;
+      case 'MARK': mark(f, target, v, ev); break;
+      case 'STUN': { const e = f.e[target]; if (DEFS[e.def].big) { const n = v + cool; e.ch += n; ev.push({ t: 'chill', i: target, n }); chilled = true; } else { e.stun = 1; ev.push({ t: 'stun', i: target }); } break; }
+      case 'BACK': if (f.disc.length && f.hand.length < HAND) { const x = f.disc.pop(); f.hand.push(x); ev.push({ t: 'draw', k: x.k, back: true }); } break;
+      case 'TWICE': f.twice = (f.twice || 0) + v; ev.push({ t: 'ready' }); break;
       case 'HEAL': { const a = Math.min(f.max - f.hp, v); f.hp += a; ev.push({ t: 'heal', n: a }); break; }
       case 'NEXTR': f.nextR = true; break;
-      case 'POW': f.pw[v] += w; f.plans.push({ id: c.id, up: c.up }); ev.push({ t: 'plan', id: c.id }); break;
+      case 'POW': f.pw[v] = (f.pw[v] || 0) + w; f.plans.push({ id: c.id, up: c.up }); ev.push({ t: 'plan', id: c.id }); break;
     } }
     spend();
+    }
+    if (nu === 2 && f.used.length === 3 && f.pw[10]) { f.en++; dr += f.pw[10]; ev.push({ t: 'energy', n: 1 }); }
+    if (f.played === 4 && f.pw[8]) f.e.forEach((e, i) => hit(f, i, f.pw[8], ev));
+    if (K.o === 'S' && has(f, 'stick')) { ev.push({ t: 'rel', id: 'stick' }); shield(f, 6, ev); }
     if (chilled && f.pw[4]) { f.sh += f.pw[4]; ev.push({ t: 'shield', n: f.pw[4] }); }
     if (f.played === 3 && f.pw[2]) { f.en += f.pw[2]; ev.push({ t: 'energy', n: f.pw[2] }); }
     if (gain && f.pw[1]) { f.sh += f.pw[1]; ev.push({ t: 'shield', n: f.pw[1] }); }
@@ -188,10 +224,10 @@ const Eng = (() => {
   function act(f, i) {
     const e = f.e[i], g = [];
     if (e.hp <= 0 || f.hp <= 0) return g;
-    const m = intent(f, e); e.sh = 0; e.bk = 0;
+    const m = intent(f, e); e.sh = 0; e.bk = 0; e.mk = 0;
     g.push({ t: 'act', i, m });
     if (m.stun) { e.stun = 0; e.mv++; g.push({ t: 'wake', i }); return g; }
-    if (m.d) { const x = [], cold = m.total - m.net; e.ch = has(f, 'coolant') ? Math.max(0, e.ch - m.d) : 0; const b = hurtMe(f, m.net, x); g.push({ t: 'hurt', i, n: m.net - b, b, cold }, ...x); }
+    if (m.d) { const x = [], cold = m.total - m.net, back = f.pw[9] ? Math.min(cold, f.pw[9]) : 0; e.ch = has(f, 'coolant') ? Math.max(0, e.ch - m.d) : 0; const b = hurtMe(f, m.net, x); g.push({ t: 'hurt', i, n: m.net - b, b, cold }, ...x); if (back && f.hp > 0) { const z = []; hit(f, i, back, z); g.push({ t: 'back', i }, ...z); if (!alive(f)) f.over = 'win'; if (e.hp <= 0) return g; } }
     if (m.sh) { const n = has(f, 'cutter') ? m.sh >> 1 : m.sh; e.sh += n; g.push({ t: 'eshield', i, n }); }
     if (m.heal) f.e.forEach((x, j) => { if (x.hp > 0 && x.hp < x.max) { const n = Math.min(m.heal, x.max - x.hp); x.hp += n; g.push({ t: 'eheal', i: j, n }); } });
     if (m.dr) { f.drain += m.dr; g.push({ t: 'drain', i, n: m.dr }); }
@@ -202,7 +238,7 @@ const Eng = (() => {
     e.mv++;
     return g;
   }
-  function endTurn(f) { discardHand(f); return f.e.map((e, i) => act(f, i)).filter(g => g.length); }
+  function endTurn(f) { discardHand(f); return f.e.map((e, i) => (f.over ? [] : act(f, i))).filter(g => g.length); }
 
   // ---------- one act: a map of 11 rows, then the boss ----------
   const ROWS = 11, COLS = 5;
@@ -235,10 +271,10 @@ const Eng = (() => {
       return g;
     }
   }
-  function newRun(lv, seed) {
-    const r = { v: 3, lv, seed, seed0: seed, hp: MAXHP, max: MAXHP, parts: 60, rel: [], seen: [], rev: false, rmN: 0, deck: START.map(id => ({ id, up: false })), row: -1, col: -1, path: [], stage: 'start', type: '', data: null, en: null, nf: 0, log: [], turns: 0, relay: 0, dmg: 0, t0: Date.now(), ms: 0 };
+  function newRun(lv, seed, un = 0, fresh = []) {
+    const r = { v: 3, lv, seed, seed0: seed, hp: MAXHP, max: MAXHP, parts: 60, rel: [], seen: [], rev: false, rmN: 0, deck: START.map(id => ({ id, up: false })), row: -1, col: -1, path: [], stage: 'start', type: '', data: null, en: null, nf: 0, log: [], turns: 0, relay: 0, dmg: 0, un, fresh: fresh.slice(), won: { f: 0, e: 0, b: 0, c: 0 }, t0: Date.now(), ms: 0 };
     r.map = genMap(r); for (const k of 'ABE') r[k] = shuffle(r, GROUPS[k].map(x => x)); r.X = pick(r, GROUPS.X); r.ev = shuffle(r, EVENTS.map(e => e.id));
-    r.data = { gifts: shuffle(r, GIFTS.map((_, i) => i)).slice(0, 3) };
+    r.data = { gifts: shuffle(r, GIFTS.map((_, i) => i).filter(i => open_(r, i))).slice(0, 3) };
     return r;
   }
   const nextNodes = r => (r.row < 0 ? r.map[0].map((n, c) => (n ? c : -1)).filter(c => c >= 0) : r.row === ROWS ? [] : r.map[r.row][r.col].nx);
@@ -247,7 +283,7 @@ const Eng = (() => {
   function offer(r, elite, n = 3, own = null) {
     const out = [];
     while (out.length < n) {
-      const want = rarity(r, elite), p = POOL.filter(c => c.r === want && (!own || c.o === own)), c = pick(r, p);
+      const want = rarity(r, elite), p = POOL.filter(c => open_(r, c.id) && c.r === want && (!own || c.o === own)), c = pick(r, p);
       if (out.includes(c.id) || ((c.r === 'R' || c.t === 'P') && r.deck.some(d => d.id === c.id))) continue;
       out.push(c.id);
     }
@@ -255,7 +291,7 @@ const Eng = (() => {
   }
   // relics never come twice in a run; "seen" also covers those that were offered and left
   function rollRelic(r, want) {
-    let p = RELICS.filter(x => !r.rel.includes(x.id) && !r.seen.includes(x.id)); if (!p.length) p = RELICS.filter(x => !r.rel.includes(x.id)); if (!p.length) return null;
+    const O = RELICS.filter(x => open_(r, x.id) && !r.rel.includes(x.id)); let p = O.filter(x => !r.seen.includes(x.id)); if (!p.length) p = O; if (!p.length) return null;
     const x = ri(r, 100), w = want || (x < 50 ? 'C' : x < 85 ? 'U' : 'R'), q = p.filter(a => a.r === w), z = pick(r, q.length ? q : p); r.seen.push(z.id); return z.id;
   }
   function gain(r, id) { if (!id) return; r.rel.push(id); if (id === 'boots') { r.max += 10; r.hp += 10; } }
@@ -269,19 +305,20 @@ const Eng = (() => {
     else if (t === 'elite') { if (!r.E.length) r.E = shuffle(r, GROUPS.E.map(x => x)); r.en = r.E.shift(); r.stage = 'fight'; }
     else if (t === 'boss') { r.en = r.X; r.stage = 'fight'; }
     else if (t === 'chest') { r.stage = 'chest'; r.data = { rel: [rollRelic(r), rollRelic(r)].filter(Boolean) }; }
-    else if (t === 'rest') { r.stage = 'rest'; r.data = null; }
+    else if (t === 'rest') { r.stage = 'rest'; r.data = has(r, 'thermos') ? { warm: healRun(r, 12) } : null; }
     else if (t === 'shop') {
-      r.stage = 'shop'; const cards = [...offer(r, false, 4), ...offer(r, true, 1)].filter((x, i, a) => a.indexOf(x) === i), vary = p => Math.round(p * (0.9 + ri(r, 21) / 100));
+      r.stage = 'shop'; const cards = [...offer(r, false, 4), ...offer(r, true, 1)].filter((x, i, a) => a.indexOf(x) === i), vary = p => Math.round(p * (0.9 + ri(r, 21) / 100) * (has(r, 'coupon') ? .6 : 1));
       r.data = { cards: cards.map(id => ({ id, p: vary(PRICE[BY[id].r]) })), rel: [rollRelic(r), rollRelic(r), rollRelic(r)].filter(Boolean).map(id => ({ id, p: vary(RPRICE[RL[id].r]) })), rm: 45 + 20 * r.rmN, rmd: false };
     } else { if (!r.ev.length) r.ev = shuffle(r, EVENTS.map(e => e.id)); r.stage = 'event'; r.data = { id: r.ev.shift() }; }
   }
   const leave = r => { r.stage = 'map'; r.data = null; r.pend = null; r.en = null; };
   // after a won fight: health, parts, card choice, and a relic from strong enemies
   function winFight(r, f) {
-    r.hp = f.hp; r.rev = f.rev; if (r.type === 'boss') return;
+    r.hp = f.hp; r.rev = f.rev; const w = r.won ??= { f: 0, e: 0, b: 0, c: 0 }; w[r.type === 'boss' ? 'b' : r.type === 'elite' ? 'e' : 'f']++; if (!f.lost) w.c++; if (r.type === 'boss') return;
     const heal = healRun(r, WINHEAL + (has(r, 'lunch') ? 4 : 0)), el = r.type === 'elite', parts = (el ? 28 + ri(r, 9) : 13 + ri(r, 7)) + (has(r, 'glove') ? 14 : 0);
     r.parts += parts; let rel = null; if (el || r.bonus) { rel = rollRelic(r); gain(r, rel); } r.bonus = false;
-    r.stage = 'reward'; r.data = { heal, parts, rel, cards: offer(r, el) };
+    const cards = offer(r, el), nw = r.fresh && r.fresh.shift(); if (nw && !cards.includes(nw)) cards[2] = nw;   // newly opened cards show up early
+    r.stage = 'reward'; r.data = { heal, parts, rel, cards };
   }
   function buy(r, kind, i) {
     const d = r.data; if (kind === 'rm') { if (d.rmd || r.parts < d.rm) return false; r.parts -= d.rm; d.rmd = true; r.rmN++; r.pend = ['rm']; return true; }
@@ -298,6 +335,9 @@ const Eng = (() => {
     { t: '카드 바꾸기', d: '덱에서 한 장을 빼고, 새 카드 셋 중 하나를 넣습니다', fx: [['rm'], ['cards', '']] },
     { t: '희귀 카드 하나', d: '희귀 카드 셋 중 하나. 대신 기운 10을 잃습니다', fx: [['hp', -10], ['cards', 'R']] },
     { t: '최대 기운 +8', d: '더 오래 버팁니다', fx: [['max', 8]] },
+    { t: '세 친구의 추천', d: '곰비, 타이, 루나의 일반 카드를 한 장씩 받습니다. 대신 기운 8을 잃습니다', fx: [['hp', -8], ['each']] },
+    { t: '가벼운 배낭', d: '카드 두 장을 골라 덱에서 뺍니다. 대신 기운 4를 잃습니다', fx: [['hp', -4], ['rm'], ['rm']] },
+    { t: '수상한 상자', d: '고급 발명품 하나를 받습니다. 덱에 「엉킨 전선」도 한 장 들어갑니다', fx: [['rel', 'U'], ['junk', 'WIRE']] },
   ];
   const EVENTS = [
     { id: 'vending', who: 'T', n: '쓰러진 자판기', img: 'vending', dim: 1, tx: '전원이 나간 자판기가 길을 막고 있다. 안에 삼각김밥이 그대로 남아 있다.', ch: [
@@ -349,6 +389,7 @@ const Eng = (() => {
       else if (k === 'max') { r.max += v; r.hp += v; r.got.push(['max', v]); }
       else if (k === 'parts') { r.parts += v; r.got.push(['parts', v]); }
       else if (k === 'rel') { const id = rollRelic(r, v); gain(r, id); if (id) r.got.push(['rel', id]); }
+      else if (k === 'each') { for (const o of 'GTL') { const p = POOL.filter(c => open_(r, c.id) && c.r === 'C' && c.o === o), c = pick(r, p); r.deck.push({ id: c.id, up: false }); r.got.push(['card', c.id]); } }
       else if (k === 'junk') { r.deck.push({ id: v, up: false }); r.got.push(['card', v]); }
       else if (k === 'upr') { const c = r.deck.filter(c => !c.up && !BY[c.id].junk); for (let i = 0; i < v && c.length; i++) { const x = c.splice(ri(r, c.length), 1)[0]; x.up = true; r.got.push(['up', x.id]); } }
       else if (k === 'fight') { r.en = v; r.bonus = true; r.stage = 'fight'; r.type = 'spar'; r.fx = fx; return; }
@@ -358,8 +399,8 @@ const Eng = (() => {
     }
     r.fx = null;
   }
-  const cardsOf = (r, q) => shuffle(r, POOL.filter(c => c.r === q && !r.deck.some(d => d.id === c.id)).map(c => c.id)).slice(0, 3);
-  function offerE(r) { const p = shuffle(r, POOL.filter(c => c.r !== 'C' && !((c.r === 'R' || c.t === 'P') && r.deck.some(d => d.id === c.id))).map(c => c.id)); return p.slice(0, 3); }
+  const cardsOf = (r, q) => shuffle(r, POOL.filter(c => open_(r, c.id) && c.r === q && !r.deck.some(d => d.id === c.id)).map(c => c.id)).slice(0, 3);
+  function offerE(r) { const p = shuffle(r, POOL.filter(c => open_(r, c.id) && c.r !== 'C' && !((c.r === 'R' || c.t === 'P') && r.deck.some(d => d.id === c.id))).map(c => c.id)); return p.slice(0, 3); }
   const clone = x => JSON.parse(JSON.stringify(x));
   function choose(r, i) {   // a gift or an event answer
     r.got = []; r.note = ''; const st = r.stage, c = st === 'start' ? GIFTS[r.data.gifts[i]] : EV[r.data.id].ch[i];
@@ -372,6 +413,14 @@ const Eng = (() => {
     if (x != null) { if (k === 'cards') { r.deck.push({ id: x, up: false }); r.got.push(['card', x]); } else if (k === 'up') { r.deck[x].up = true; r.got.push(['up', r.deck[x].id]); } else { r.got.push(['rm', r.deck[x].id]); r.deck.splice(x, 1); } }
     if (r.fx) run_(r, r.fx);
   }
-  return { gain, DEFS, LEVELS, MAXHP, HAND, WINHEAL, BY, START, POOL, GROUPS, RELICS, RL, EVENTS, EV, GIFTS, ROWS, COLS, side, needsTarget, canPlay, cost, intent, need, incoming, alive, cond, newFight, startTurn, play, endTurn, discardHand, act, newRun, nextNodes, enter, leave, winFight, buy, choose, resolve, restHeal, healRun, offer, has, rnd, ri };
+  // ---------- experience: every run counts, won or lost ----------
+  const XM = { easy: 1, normal: 1.2, hard: 1.5 };
+  function score(r, win) {
+    const w = r.won || { f: 0, e: 0, b: 0, c: 0 }, rooms = Math.max(0, win ? ROWS + 1 : r.row), L = [];
+    const add = (t, n, each) => { if (n > 0) L.push([t, n, n * each]); };
+    add('지나온 방', rooms, 8); add('이긴 전투', w.f, 10); add('쓰러뜨린 강적', w.e, 30); add('멈춘 보스', w.b, 120); add('다치지 않고 이긴 전투', w.c, 12); add('이어받기 열 번마다', Math.floor((r.relay || 0) / 10), 5); add('모은 발명품', r.rel.length, 4);
+    const sum = L.reduce((a, x) => a + x[2], 0); return { lines: L, sum, mult: XM[r.lv] || 1, xp: Math.round(sum * (XM[r.lv] || 1)) };
+  }
+  return { STEPS, LOCK, levelOf, score, gain, DEFS, LEVELS, MAXHP, HAND, WINHEAL, BY, START, POOL, GROUPS, RELICS, RL, EVENTS, EV, GIFTS, ROWS, COLS, side, needsTarget, canPlay, cost, intent, need, incoming, alive, cond, newFight, startTurn, play, endTurn, discardHand, act, newRun, nextNodes, enter, leave, winFight, buy, choose, resolve, restHeal, healRun, offer, has, rnd, ri };
 })();
 if (typeof module !== 'undefined') module.exports = Eng;
