@@ -144,8 +144,8 @@ button.rt,.rt{--b:#141d25;display:grid;grid-template-columns:72px minmax(0,1fr);
 .pal img{pointer-events:none}
 
 /* ===== new inked cartoon look ===== */
-@font-face{font-family:DH;src:url(fonts/dh-ko.woff2?v=df7504a2);unicode-range:U+1100-11FF,U+2000-2BFF,U+3000-D7AF;font-display:swap}@font-face{font-family:DH;src:url(fonts/dh-la.woff2?v=df7504a2);unicode-range:U+0-24F;font-display:swap}
-@font-face{font-family:GD;src:url(fonts/gd-ko.woff2?v=df7504a2);unicode-range:U+1100-11FF,U+2000-2BFF,U+3000-D7AF;font-display:swap}@font-face{font-family:GD;src:url(fonts/gd-la.woff2?v=df7504a2);unicode-range:U+0-24F;font-display:swap}
+@font-face{font-family:DH;src:url(fonts/dh-ko.woff2?v=8dcd1a52);unicode-range:U+1100-11FF,U+2000-2BFF,U+3000-D7AF;font-display:swap}@font-face{font-family:DH;src:url(fonts/dh-la.woff2?v=8dcd1a52);unicode-range:U+0-24F;font-display:swap}
+@font-face{font-family:GD;src:url(fonts/gd-ko.woff2?v=8dcd1a52);unicode-range:U+1100-11FF,U+2000-2BFF,U+3000-D7AF;font-display:swap}@font-face{font-family:GD;src:url(fonts/gd-la.woff2?v=8dcd1a52);unicode-range:U+0-24F;font-display:swap}
 #app,body,:root,*{--big_:DH,sans-serif!important;--k_:#191119;--w_:#fffaf0}
 #app *{text-shadow:none!important;font-family:DH,sans-serif!important}
 .card ul,.card ul *{font-family:GD,sans-serif!important;-webkit-text-stroke:.4px currentColor}
@@ -296,3 +296,27 @@ button.xpw{background:#fffaf0!important;border:4px solid var(--k_)!important;bor
 @media (orientation:portrait),(max-width:640px){.pick.rv{--pf:14px;gap:14px 12px;padding:8px 0}}
 @media (max-height:480px) and (orientation:landscape){.pick.rv{--pf:12.5px;gap:20px;padding:6px 0}#top .pane:has(.rv){gap:6px!important;padding:10px 20px!important}.opn{font-size:22px!important}.first .rec{display:none}}
 .pals .fig,.pals .fig *{pointer-events:none!important}
+
+/* ===== act 2 ===== */
+.hcard{position:absolute;width:27%;transform:translate(-50%,-30%) rotate(-7deg);background:var(--w_);border:4px solid var(--k_);border-radius:10px;overflow:hidden;z-index:4;animation:hsw 1.7s ease-in-out infinite;transform-origin:50% -20%}.hcard img{display:block;width:100%}.hcard b{display:block;font:400 clamp(9px,1.05cqw,16px)/1.15 DH,sans-serif;color:var(--k_);text-align:center;padding:3px 2px 2px;white-space:nowrap;overflow:hidden}
+@keyframes hsw{0%,100%{rotate:-4deg}50%{rotate:5deg}}
+.a2h{align-self:center;font:400 20px/1 DH,sans-serif;color:var(--k_);background:#ffd34d;border:3px solid var(--k_);border-radius:10px;padding:6px 12px;margin-left:10px}
+.bgh{font:400 21px/1.2 DH,sans-serif;margin:2px 0 0;color:var(--k_)}
+.im{transition:scale .45s cubic-bezier(.3,1.3,.5,1),translate .45s}.im.far{scale:.78;translate:5% -5%}.im.near{scale:1.14;translate:-9% 0}
+.blb{position:absolute;inset:0;pointer-events:none;z-index:3}.blb i{position:absolute;left:var(--x);top:var(--y);width:6.4%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:#2b2856;border:3px solid var(--k_);transition:background .2s}.blb i.on{background:#ffe45c;box-shadow:0 0 14px 5px #ffe45caa}.im:has(.fig[data-p=attack]) .blb i{left:var(--u);top:var(--v)}.im:has(.fig[data-p=dead]) .blb{display:none}
+.rt.r-B{background:#ffe0d6!important}.rt.r-B em{color:#c0382c!important}
+.rs.map.a2 .mapw{background-color:#d9d3ee}
+.foes .foe.one.k_claw .im,.foes .foe.one.k_horse .im{--mh:39cqh!important}
+@media (orientation:portrait),(max-width:640px){.foes .foe.one.k_claw .im,.foes .foe.one.k_horse .im{--mh:19cqh!important}}
+@media (max-height:480px) and (orientation:landscape){.foes .foe.one.k_claw .im,.foes .foe.one.k_horse .im{--mh:34cqh!important}}
+.hcard{left:14%!important;top:40%!important;width:30%}.im:has(.fig[data-p=attack]) .hcard{left:-14%!important;top:50%!important}
+@media (max-height:480px) and (orientation:landscape){.foes .foe.one.k_claw .im,.foes .foe.one.k_horse .im{--mh:28cqh!important}}
+@media (orientation:portrait) and (max-height:700px){.foes .foe.one.k_claw .im,.foes .foe.one.k_horse .im{--mh:13cqh!important}}
+.foes .foe.one.k_tin .im,.foes .foe.one.k_mirror .im{--mh:37cqh!important}.foes .foe.k_bumper .im{--mh:33cqh!important}.foes.n2 .foe.k_claw .im,.foes.n2 .foe.k_firebox .im{--mh:32cqh!important}
+@media (orientation:portrait),(max-width:640px){.foes .foe.one.k_tin .im,.foes .foe.one.k_mirror .im{--mh:19cqh!important}.foes .foe.k_bumper .im,.foes.n2 .foe.k_claw .im,.foes.n2 .foe.k_firebox .im{--mh:15cqh!important}}
+@media (max-height:480px) and (orientation:landscape){.foes .foe.one.k_tin .im,.foes .foe.one.k_mirror .im,.foes .foe.k_bumper .im,.foes.n2 .foe.k_claw .im,.foes.n2 .foe.k_firebox .im{--mh:28cqh!important}}
+.foes .foe.big.k_wheel .im{--mh:39.5cqh!important}.foes .foe.big.k_coaster .im{--mh:39cqh!important}.foes.n3 .foe.k_train .im{--mh:32cqh!important}
+@media (orientation:portrait),(max-width:640px){.foes .foe.big.k_wheel .im{--mh:20.5cqh!important}.foes .foe.big.k_coaster .im{--mh:19cqh!important}.foes.n3 .foe.k_train .im{--mh:15cqh!important}}
+@media (max-height:480px) and (orientation:landscape){.foes .foe.big.k_wheel .im,.foes .foe.big.k_coaster .im{--mh:31cqh!important}.foes.n3 .foe.k_train .im{--mh:29cqh!important}}
+button.nd.bossn b{white-space:normal!important;word-break:keep-all;line-height:1.1!important;text-align:center;max-width:100%}
+.end{z-index:45}

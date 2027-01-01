@@ -47,7 +47,7 @@ const DIR = (document.currentScript && document.currentScript.src || 'js/audio.j
 const raw = {}, got = {}, use = [];
 let sting = null, wait = 0;
 function fetchTrack(n) {
-  return got[n] = got[n] || new Promise(ok => { const s = document.createElement('script'); s.src = DIR + 'mus_' + n + '.js?v=df7504a2'; s.onload = () => ok(raw[n]); s.onerror = () => { got[n] = null; s.remove(); ok(null); }; document.head.appendChild(s); });
+  return got[n] = got[n] || new Promise(ok => { const s = document.createElement('script'); s.src = DIR + 'mus_' + n + '.js?v=8dcd1a52'; s.onload = () => ok(raw[n]); s.onerror = () => { got[n] = null; s.remove(); ok(null); }; document.head.appendChild(s); });
 }
 async function unpack(n) {
   const r = await fetchTrack(n); if (!r || !ctx) return null;
@@ -59,15 +59,15 @@ async function unpack(n) {
 function fadeOut(m, t = 0.25) { if (!m) return; m.gain.gain.cancelScheduledValues(ctx.currentTime); m.gain.gain.setTargetAtTime(0, ctx.currentTime, t); setTimeout(() => { try { m.src.stop(); } catch (e) { /* already stopped */ } }, t * 6000); }
 async function startTrack(name) {
   if (!ctx) return;
-  if (mus.src) { fadeOut({ src: mus.src, gain: mus.gain }, name.startsWith('battle') || name === 'boss' ? 0.12 : 0.3); mus.src = null; }
+  if (mus.src) { fadeOut({ src: mus.src, gain: mus.gain }, name.startsWith('battle') || name.startsWith('boss') ? 0.12 : 0.3); mus.src = null; }
   if (!name) return;
   const b = await unpack(name);
   if (!b || mus.name !== name || mus.src) return;
-  const src = ctx.createBufferSource(), g = ctx.createGain(), L = raw[name].loop, quick = name.startsWith('battle') || name === 'boss';
+  const src = ctx.createBufferSource(), g = ctx.createGain(), L = raw[name].loop, quick = name.startsWith('battle') || name.startsWith('boss');
   src.buffer = b; src.loop = true; src.loopStart = L[0]; src.loopEnd = L[1]; g.gain.value = 0; g.gain.setTargetAtTime(1, ctx.currentTime, quick ? 0.008 : 0.35);
   src.connect(g); g.connect(musicBus); src.start(0, L[0] + (quick ? 0.1 : 0)); mus.src = src; mus.gain = g;
   // the pieces that can come next are fetched while this one plays
-  setTimeout(() => ({ title: ['road'], road: ['battle', 'win', 'battle2', 'shop', 'calm'], battle: ['win', 'lose'], battle2: ['boss', 'win'], calm: ['boss'] }[name] || []).reduce((p, n) => p.then(() => fetchTrack(n)), Promise.resolve()), 1500);
+  setTimeout(() => ({ title: ['road'], road: ['battle', 'win', 'battle2', 'shop', 'calm'], battle: ['win', 'lose'], battle2: ['boss', 'win'], calm: ['boss'], road2: ['battle3', 'win', 'shop', 'calm'], battle3: ['boss2', 'win'], boss2: ['win', 'lose'] }[name] || []).reduce((p, n) => p.then(() => fetchTrack(n)), Promise.resolve()), 1500);
 }
 function hide(h) { if (!ctx) return; if (h) ctx.suspend(); else ctx.resume(); }
 const music = {
@@ -83,7 +83,7 @@ const music = {
   },
   enable(v) { musicOn = v; if (musicBus) musicBus.gain.setTargetAtTime(musicGain(), ctx.currentTime, 0.1); },
   duck(v) { ducked = v; if (musicBus) musicBus.gain.setTargetAtTime(musicGain(), ctx.currentTime, 0.15); },
-  now: () => mus.src ? { title: '공장 앞에서', road: '어디로 갈까', battle: '고철 난투', battle2: '전력 질주', boss: '폭주의 심장', shop: '고물상', calm: '숨 고르기' }[mus.name] : '',
+  now: () => mus.src ? { title: '공장 앞에서', road: '어디로 갈까', battle: '고철 난투', battle2: '전력 질주', boss: '폭주의 심장', shop: '고물상', calm: '숨 고르기', road2: '불 꺼진 놀이공원', battle3: '네온 난투', boss2: '한밤의 박동' }[mus.name] : '',
   state: () => ({ name: mus.name, playing: !!mus.src, on: musicOn, loaded: Object.keys(buf).length, tracks: Object.keys(raw), unpacked: use.slice(), sting: !!sting, ctx: ctx ? ctx.state : 'none' }),
 };
 
