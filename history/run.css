@@ -87,3 +87,6 @@
 body.small .hand .card.sel, body.small .hand .card.sel:hover { transform: translateY(-30px) scale(1.75) rotate(0deg); } body.small .hand .card:not(.sel):hover { transform: rotate(var(--tilt, 0deg)) translateY(var(--drop, 0px)); }
 body.small .fight .hand .card .c-text { font-size: 25px; letter-spacing: -.05em; line-height: 1.2; } body.small .fight .hand .card.sel .c-text { font-size: 20px; } body.small .c-strike, body.small .c-mate { font-size: 20px; padding: 3px 8px; }
 body.small .rulebox { font-size: 22px; } body.small .rw-card .c-text { font-size: 26px; } body.small .rw-bond { font-size: 25px; } body.small .stamp-card p, body.small .rest p { font-size: 26px; } body.small #stage:has(.fight) .toast.hint, body.small .toast { font-size: 27px; } body.small .teach-box { font-size: 33px; } body.small .road-next { font-size: 32px; } body.small .ev-opt i, body.small .ev-fact { font-size: 23px; } body.small .toast.hint button { font-size: 27px; padding: 12px 20px; }
+
+.fsbtn svg { width: 1.1em; height: 1.1em; vertical-align: -.18em; } body.small .topbar .fsbtn, body.small .fsbtn { padding: 7px 20px; } body.full .fs-title { display: none; }
+.fs-title { position: absolute; right: 40px; top: 34px; font-size: 34px !important; padding: 14px 30px !important; z-index: 5; } #turn b { padding: 14px 22px; border: 2px solid #e0ae4c; border-radius: 6px; }

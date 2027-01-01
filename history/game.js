@@ -5,26 +5,79 @@
       __defProp(target, name, { get: all[name], enumerable: true });
   };
 
+  // app/fullscreen.js
+  var D = document;
+  var el = D.documentElement;
+  var req = el.requestFullscreen || el.webkitRequestFullscreen;
+  var touch = matchMedia("(pointer: coarse)").matches && !window.khHost;
+  var alone = matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches || navigator.standalone === true;
+  var isFull = () => !!(D.fullscreenElement || D.webkitFullscreenElement);
+  var canFull = !!req && (D.fullscreenEnabled ?? D.webkitFullscreenEnabled ?? true) !== false;
+  var needButton = () => touch && !alone;
+  async function goFull() {
+    if (!canFull) return false;
+    try {
+      await req.call(el, { navigationUI: "hide" });
+    } catch (_) {
+      return false;
+    }
+    try {
+      await screen.orientation.lock("landscape");
+    } catch (_) {
+    }
+    return true;
+  }
+  async function toggleFull(toast) {
+    if (isFull()) {
+      (D.exitFullscreen || D.webkitExitFullscreen).call(D);
+      return;
+    }
+    if (!await goFull()) toast(canFull ? "\uC774 \uC571 \uC548\uC5D0\uC11C\uB294 \uC804\uCCB4 \uD654\uBA74\uC744 \uC4F8 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4. \uBA54\uB274\uC5D0\uC11C \u300C\uBE0C\uB77C\uC6B0\uC800\uC5D0\uC11C \uC5F4\uAE30\u300D\uB97C \uB20C\uB7EC \uC8FC\uC138\uC694" : "\uC544\uC774\uD3F0\uC740 Safari\uC758 \uACF5\uC720 \uB2E8\uCD94 \u2192 \u300C\uD648 \uD654\uBA74\uC5D0 \uCD94\uAC00\u300D\uB85C \uC5F4\uBA74 \uC804\uCCB4 \uD654\uBA74\uC774 \uB429\uB2C8\uB2E4", 6e3);
+  }
+  function setupFull() {
+    if (!needButton()) return;
+    D.body.classList.add("touch");
+    const turn = D.getElementById("turn");
+    let asked = false;
+    const mark2 = () => D.body.classList.toggle("full", isFull());
+    D.addEventListener("fullscreenchange", mark2);
+    D.addEventListener("webkitfullscreenchange", mark2);
+    if (canFull) {
+      turn.querySelector("b").textContent = "\uB20C\uB7EC\uC11C \uAC00\uB85C \uC804\uCCB4 \uD654\uBA74\uC73C\uB85C \uC2DC\uC791";
+      turn.querySelector("span").textContent = "\uBC14\uB00C\uC9C0 \uC54A\uC73C\uBA74 \uD734\uB300\uD3F0\uC744 \uAC00\uB85C\uB85C \uB3CC\uB824 \uC8FC\uC138\uC694";
+    }
+    D.addEventListener("click", (e) => {
+      const t = e.target.closest && e.target.closest("#turn");
+      if (!t && (asked || isFull())) return;
+      if (e.target.closest(".fsbtn")) {
+        asked = true;
+        return;
+      }
+      asked = true;
+      if (canFull) goFull();
+    }, true);
+  }
+
   // app/dom.js
   function h(tag, attrs, ...kids) {
-    const el = document.createElement(tag);
+    const el2 = document.createElement(tag);
     for (const [k2, v] of Object.entries(attrs || {})) {
       if (v === null || v === void 0 || v === false) continue;
-      if (k2 === "class") el.className = v;
-      else if (k2 === "style") el.style.cssText = v;
-      else if (k2 === "html") el.innerHTML = v;
-      else if (k2.startsWith("on")) el.addEventListener(k2.slice(2), v);
-      else el.setAttribute(k2, v === true ? "" : v);
+      if (k2 === "class") el2.className = v;
+      else if (k2 === "style") el2.style.cssText = v;
+      else if (k2 === "html") el2.innerHTML = v;
+      else if (k2.startsWith("on")) el2.addEventListener(k2.slice(2), v);
+      else el2.setAttribute(k2, v === true ? "" : v);
     }
-    for (const c of kids.flat(9)) if (c !== null && c !== void 0 && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
-    return el;
+    for (const c of kids.flat(9)) if (c !== null && c !== void 0 && c !== false) el2.append(c.nodeType ? c : document.createTextNode(String(c)));
+    return el2;
   }
   var $ = (sel, root2 = document) => root2.querySelector(sel);
   var $$ = (sel, root2 = document) => [...root2.querySelectorAll(sel)];
   var speed = { fast: false, k: null };
   var sleep = (ms) => new Promise((r) => setTimeout(r, ms * (speed.k ?? (speed.fast ? 0.4 : 1))));
-  function stagePos(el) {
-    const s = document.getElementById("stage").getBoundingClientRect(), r = el.getBoundingClientRect(), k2 = 1920 / s.width;
+  function stagePos(el2) {
+    const s = document.getElementById("stage").getBoundingClientRect(), r = el2.getBoundingClientRect(), k2 = 1920 / s.width;
     return { x: (r.left + r.width / 2 - s.left) * k2, y: (r.top + r.height / 2 - s.top) * k2, w: r.width * k2, h: r.height * k2 };
   }
 
@@ -2657,6 +2710,7 @@
     dig: '<path d="M14 3c3 0 6 2 7 5l-3 1c-1-2-2-3-4-3zM13 6l3 3-10 11-3-3z"/>',
     gold: '<path d="M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/>',
     deck: '<rect x="3" y="6" width="12" height="15" rx="2"/><path d="M8 3h11a2 2 0 012 2v13" fill="none" stroke="currentColor" stroke-width="2"/>',
+    full: '<path d="M4 9V4h5v2.4H6.400V9zM15 4h5v5h-2.400V6.400H15zM4 15h2.400v2.600H9V20H4zM17.600 15H20v5h-5v-2.400h2.600z"/>',
     pause: '<rect x="6" y="4" width="4.500" height="16" rx="1"/><rect x="13.500" y="4" width="4.500" height="16" rx="1"/>',
     check: '<path d="M4 12l5 5L20 6" fill="none" stroke="currentColor" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/>',
     hold: '<path d="M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5z" fill="none" stroke="currentColor" stroke-width="2.200"/><path d="M12 7v6l4 2" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>'
@@ -2831,9 +2885,9 @@
   var layer = () => document.getElementById("fx");
   function pop(at, text, cls = "") {
     const p = at.nodeType ? stagePos(at) : at;
-    const el = h("div", { class: "pop " + cls, style: `left:${p.x + (Math.random() * 40 - 20)}px;top:${p.y - 20}px` }, text);
-    layer().append(el);
-    setTimeout(() => el.remove(), 1100);
+    const el2 = h("div", { class: "pop " + cls, style: `left:${p.x + (Math.random() * 40 - 20)}px;top:${p.y - 20}px` }, text);
+    layer().append(el2);
+    setTimeout(() => el2.remove(), 1100);
   }
   function shake(power = 8) {
     const s = document.getElementById("scene");
@@ -2842,18 +2896,18 @@
     void s.offsetWidth;
     s.classList.add("shake");
   }
-  function flash(el, cls = "hitflash") {
-    if (!el) return;
-    el.classList.remove(cls);
-    void el.offsetWidth;
-    el.classList.add(cls);
+  function flash(el2, cls = "hitflash") {
+    if (!el2) return;
+    el2.classList.remove(cls);
+    void el2.offsetWidth;
+    el2.classList.add(cls);
   }
   async function banner(text, sub = "", cls = "", ms = 1100) {
-    const el = h("div", { class: "banner " + cls }, h("div", { class: "bn-main" }, text), sub ? h("div", { class: "bn-sub" }, sub) : null);
-    layer().append(el);
+    const el2 = h("div", { class: "banner " + cls }, h("div", { class: "bn-main" }, text), sub ? h("div", { class: "bn-sub" }, sub) : null);
+    layer().append(el2);
     await sleep(ms);
-    el.classList.add("out");
-    setTimeout(() => el.remove(), 350);
+    el2.classList.add("out");
+    setTimeout(() => el2.remove(), 350);
   }
   function fly(cardNode, to) {
     if (!cardNode) return;
@@ -2878,9 +2932,9 @@
     s.classList.add("punch");
   }
   function turnMark(text) {
-    const el = h("div", { class: "turnmark" }, text);
-    layer().append(el);
-    setTimeout(() => el.remove(), 1300);
+    const el2 = h("div", { class: "turnmark" }, text);
+    layer().append(el2);
+    setTimeout(() => el2.remove(), 1300);
   }
 
   // app/effects.js
@@ -3256,14 +3310,14 @@
           draggable: "false",
           style: `left:${dx * sc}px;top:${dy}px;--s:${s * sc};animation-duration:${1.7 + Math.random() * 0.9}s;animation-delay:${-Math.random() * 2}s;--i:${k2}`
         })));
-        const el2 = h("div", { class: "force", style: `left:${foeX(i)}px;top:${GROUND}px` }, row(kit.back, "back", -46), row(kit.front, "front", 0));
-        forceEls.push(el2);
-        return el2;
+        const el3 = h("div", { class: "force", style: `left:${foeX(i)}px;top:${GROUND}px` }, row(kit.back, "back", -46), row(kit.front, "front", 0));
+        forceEls.push(el3);
+        return el3;
       })
     );
     const hud = h("div", { class: "hud" });
-    const el = h("div", { class: `fight room-${node.type}`, onclick: onField }, stage, hud);
-    root2.replaceChildren(el);
+    const el2 = h("div", { class: `fight room-${node.type}`, onclick: onField }, stage, hud);
+    root2.replaceChildren(el2);
     mount(stage);
     preload(FIGHT_PICS);
     const stopAmbient = startAmbient(stage.querySelector(".amb"));
@@ -3413,7 +3467,7 @@
         });
         return ce;
       });
-      el.classList.toggle("low", p.hp <= T.player.hp * 0.3);
+      el2.classList.toggle("low", p.hp <= T.player.hp * 0.3);
       hud.replaceChildren(
         h(
           "div",
@@ -3424,6 +3478,10 @@
             e.stopPropagation();
             app2.showDeck();
           } }),
+          needButton() ? h("button", { class: "tb-btn fsbtn", html: icon("full"), "aria-label": "\uC804\uCCB4 \uD654\uBA74", onclick: (e) => {
+            e.stopPropagation();
+            toggleFull(app2.toast);
+          } }) : null,
           h("button", { class: "tb-btn", html: icon("pause"), onclick: (e) => {
             e.stopPropagation();
             app2.showPause();
@@ -3649,7 +3707,7 @@
         draw();
         sfx.boss();
         shake(14);
-        el.classList.add("phase2");
+        el2.classList.add("phase2");
         await banner(`${turned.name2} \uB4F1\uC7A5`, `\uBCF4\uD638\uB9C9 +${turned.phase2.shield || 0} \xB7 \uACF5\uACA9\uC774 \uAC70\uC138\uC9D1\uB2C8\uB2E4`, "boss", 1400);
       }
       if (d.type === "DISPLAY") app2.hint("display", "\uC804\uC2DC\uD55C \uC720\uBB3C\uC740 \uC774 \uC2F8\uC6C0\uC774 \uB05D\uB0A0 \uB54C\uAE4C\uC9C0 \uD6A8\uACFC\uB97C \uB0C5\uB2C8\uB2E4. \uC804\uC2DC\uB300\uB294 3\uCE78\uC785\uB2C8\uB2E4");
@@ -3761,11 +3819,11 @@
     if (!ui.intro) {
       ui.intro = true;
       ui.busy = true;
-      el.classList.add("enter");
+      el2.classList.add("enter");
       if (node.type === "boss") sfx.boss();
       else sfx.drum && sfx.drum();
       banner(enc.title, `${enc.year}\uB144 \xB7 ${enc.side} \uD3B8 \xB7 ${S.objective.type === "hold" ? `${S.objective.turns}\uD134\uC744 \uBC84\uD168\uB77C` : "\uC0C1\uB300\uB97C \uBB3C\uB9AC\uCCD0\uB77C"}`, node.type === "boss" ? "boss" : node.type === "elite" ? "elite" : "intro", node.type === "boss" ? 2200 : 1700).then(async () => {
-        el.classList.remove("enter");
+        el2.classList.remove("enter");
         await ruleCard(app2, R, enc);
         ui.busy = false;
         draw();
@@ -3792,6 +3850,10 @@
       h("div", { class: "tb-stamps" }, R.stamps.map((id) => stampEl(id))),
       h("div", { class: "tb-title" }, h("span", {}, title), sub ? h("i", { class: "goal" }, sub) : null),
       h("button", { class: "tb-btn", html: `${icon("deck")} \uB371 ${R.deck.length}`, onclick: () => app2.showDeck() }),
+      needButton() ? h("button", { class: "tb-btn fsbtn", html: icon("full"), "aria-label": "\uC804\uCCB4 \uD654\uBA74", onclick: (e) => {
+        e.stopPropagation();
+        toggleFull(app2.toast);
+      } }) : null,
       h("button", { class: "tb-btn", html: icon("pause"), onclick: () => app2.showPause() })
     );
   }
@@ -3829,6 +3891,7 @@
           window.khHost ? btn("\uB05D\uB0B4\uAE30", () => window.close()) : null
         )
       ),
+      needButton() ? h("button", { class: "tb-btn fsbtn fs-title", html: `${icon("full")} \uC804\uCCB4 \uD654\uBA74`, onclick: () => toggleFull(app2.toast) }) : null,
       h("div", { class: "t2-note", html: `\uC2DC\uD5D8\uD310 ${VERSION} \xB7 \uD0D0\uD5D8 ${s.stats.runs}\uBC88 \xB7 \uC644\uC8FC ${s.stats.wins}\uBC88<br>\uCCB4\uD5D8\uD310\uC785\uB2C8\uB2E4. \uADF8\uB9BC\uACFC \uBB38\uAD6C\uC758 \uACE0\uC99D\uC740 \uACC4\uC18D \uB2E4\uB4EC\uACE0 \uC788\uC2B5\uB2C8\uB2E4` })
     ));
     app2.keys = null;
@@ -3892,8 +3955,8 @@
       h("h3", {}, title),
       h("div", { class: "grid" }, order.map(({ c, i }) => {
         const ok = !filter || filter(c, i);
-        const el = cardEl(c, { dis: !ok });
-        el.addEventListener("click", () => {
+        const el2 = cardEl(c, { dis: !ok });
+        el2.addEventListener("click", () => {
           if (!ok) {
             sfx.deny();
             return;
@@ -3904,7 +3967,7 @@
             onPick(i);
           } else app2.showDetail(c.id, c.up);
         });
-        return el;
+        return el2;
       })),
       h("div", { class: "modal-btns" }, btn(onPick ? "\uCDE8\uC18C" : "\uB2EB\uAE30", () => {
         close();
@@ -3948,17 +4011,17 @@
           "div",
           { class: "rw-card", "data-card": id },
           (() => {
-            const el = cardEl({ id, up: false }, { big: true });
-            el.addEventListener("click", () => {
+            const el2 = cardEl({ id, up: false }, { big: true });
+            el2.addEventListener("click", () => {
               sfx.reward();
               takeCard(ctx, R, id);
               next2();
             });
-            el.addEventListener("contextmenu", (e) => {
+            el2.addEventListener("contextmenu", (e) => {
               e.preventDefault();
               app2.showDetail(id, false);
             });
-            return el;
+            return el2;
           })(),
           h("div", { class: "rw-bond" + (b.length ? "" : " none"), html: `<i>${WAY(id)}</i>` + (b.length ? `${icon("bond")} \uC9DD: ${b.join(", ")}` : "") })
         );
@@ -3985,17 +4048,17 @@
           "div",
           { class: "rw-card", "data-card": id },
           (() => {
-            const el = cardEl({ id, up: false }, { big: true });
-            el.addEventListener("click", () => {
+            const el2 = cardEl({ id, up: false }, { big: true });
+            el2.addEventListener("click", () => {
               sfx.reward();
               dig(ctx, R, id);
               app2.afterRoom();
             });
-            el.addEventListener("contextmenu", (e) => {
+            el2.addEventListener("contextmenu", (e) => {
               e.preventDefault();
               app2.showDetail(id, false);
             });
-            return el;
+            return el2;
           })(),
           h("div", { class: "rw-bond" + (b.length ? "" : " none"), html: b.length ? `${icon("bond")} \uC9DD: ${b.join(", ")}` : d.fact })
         );
@@ -4200,7 +4263,7 @@
     };
   }
   function settingsBox(app2, onClose) {
-    const s = app2.save.settings, row = (label, el) => h("label", { class: "set-row" }, h("span", {}, label), el);
+    const s = app2.save.settings, row = (label, el2) => h("label", { class: "set-row" }, h("span", {}, label), el2);
     const tog = (key, after) => {
       const b = h("button", { class: "btn tog" + (s[key] ? " on" : ""), onclick: () => {
         s[key] = !s[key];
@@ -4343,9 +4406,9 @@
           {},
           h("div", { class: "g-head" }, h("span", { class: "g-tag g" + g2 }, gradeTip(g2)), note[g2]),
           h("div", { class: "g-row" }, ps.filter((c) => c.grade === g2).sort((a, b) => a.year - b.year).map((c) => {
-            const el = cardEl({ id: c.id, up: false });
-            el.addEventListener("click", () => app.showDetail(c.id, false));
-            return el;
+            const el2 = cardEl({ id: c.id, up: false });
+            el2.addEventListener("click", () => app.showDetail(c.id, false));
+            return el2;
           }))
         ))),
         h("div", { class: "modal-btns" }, h("button", { class: "btn", onclick: closeOverlay }, "\uB2EB\uAE30"))
@@ -4412,9 +4475,9 @@
       )));
     },
     toast(text, ms = 1800) {
-      const t = $("#toast"), el = h("div", { class: "toast" }, text);
-      t.append(el);
-      setTimeout(() => el.remove(), ms);
+      const t = $("#toast"), el2 = h("div", { class: "toast" }, text);
+      t.append(el2);
+      setTimeout(() => el2.remove(), ms);
     },
     // a hint is shown once per save file
     hint(key, text) {
@@ -4423,9 +4486,9 @@
       if ($("#toast .hint")) return;
       s.hints[key] = 1;
       app.writeSave();
-      const t = $("#toast"), el = h("div", { class: "toast hint" }, h("b", {}, "\uB3C4\uC6C0\uB9D0"), text, h("button", { onclick: () => el.remove() }, "\uC54C\uACA0\uC5B4\uC694"));
-      t.append(el);
-      setTimeout(() => el.remove(), 14e3);
+      const t = $("#toast"), el2 = h("div", { class: "toast hint" }, h("b", {}, "\uB3C4\uC6C0\uB9D0"), text, h("button", { onclick: () => el2.remove() }, "\uC54C\uACA0\uC5B4\uC694"));
+      t.append(el2);
+      setTimeout(() => el2.remove(), 14e3);
     }
   };
   function closeOverlay() {
@@ -4443,16 +4506,16 @@
   fit();
   var tipTimer = null;
   document.addEventListener("mouseover", (e) => {
-    const el = e.target.closest && e.target.closest("[data-tip]"), tip = $("#tip");
+    const el2 = e.target.closest && e.target.closest("[data-tip]"), tip = $("#tip");
     clearTimeout(tipTimer);
-    if (!el) {
+    if (!el2) {
       tip.classList.remove("on");
       return;
     }
     tipTimer = setTimeout(() => {
-      tip.innerHTML = el.getAttribute("data-tip");
+      tip.innerHTML = el2.getAttribute("data-tip");
       tip.classList.add("on");
-      const s = $("#stage").getBoundingClientRect(), r = el.getBoundingClientRect(), k2 = 1920 / s.width;
+      const s = $("#stage").getBoundingClientRect(), r = el2.getBoundingClientRect(), k2 = 1920 / s.width;
       let x = (r.left + r.width / 2 - s.left) * k2, y = (r.bottom - s.top) * k2 + 12;
       const w = tip.offsetWidth, hh = tip.offsetHeight;
       x = Math.max(12, Math.min(1920 - w - 12, x - w / 2));
@@ -4477,6 +4540,7 @@
   music.volume(app.save.settings.music ?? 0.5);
   audioLifeCycle();
   preload(FIGHT_PICS);
+  setupFull();
   window.__kh = { music, app, ctx, G: game_exports, RULES: rules_exports, VERSION, speed };
   titleScene(app);
 })();
