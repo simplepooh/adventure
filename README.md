@@ -14,4 +14,9 @@ Play in the browser: keyboard, gamepad, or on-screen buttons on a phone.
 - Sound effects: CC0 recordings. Full list in `cards/SOUND_SOURCES.md`.
 - Fonts: Do Hyeon, Gowun Dodum (SIL Open Font License 1.1), see `cards/fonts/`.
 
+## Korean history card game, trial version (`history/`)
+
+- Photographs, music and fonts with their licences: `history/CREDITS.txt`. Recorded music: 「국악 BGM #64」, 주식회사 아이티앤, 공유마당, CC BY 4.0.
+- The other pieces of music and the illustrations were made with AI tools.
+
 © 별별모험가. Characters and artwork may not be reused without permission.

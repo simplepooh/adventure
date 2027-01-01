@@ -1,0 +1,244 @@
+{
+ "credits": {
+  "P018": {
+   "kind": "illustration"
+  },
+  "P019": {
+   "kind": "illustration"
+  },
+  "P020": {
+   "kind": "illustration"
+  },
+  "P021": {
+   "kind": "illustration"
+  },
+  "P022": {
+   "kind": "illustration"
+  },
+  "P023": {
+   "kind": "illustration"
+  },
+  "R016": {
+   "kind": "photo",
+   "file": "삼국사기 (국보 제322-2호) 03.jpg",
+   "licence": "CC BY-SA 4.0",
+   "author": "문화재청"
+  },
+  "R017": {
+   "kind": "illustration"
+  },
+  "P026": {
+   "kind": "illustration"
+  },
+  "P027": {
+   "kind": "illustration"
+  },
+  "P028": {
+   "kind": "illustration"
+  },
+  "P029": {
+   "kind": "illustration"
+  },
+  "P030": {
+   "kind": "illustration"
+  },
+  "P031": {
+   "kind": "illustration"
+  },
+  "P034": {
+   "kind": "illustration"
+  },
+  "P035": {
+   "kind": "illustration"
+  },
+  "P036": {
+   "kind": "illustration"
+  },
+  "P037": {
+   "kind": "illustration"
+  },
+  "P038": {
+   "kind": "illustration"
+  },
+  "H043": {
+   "kind": "photo",
+   "file": "Chiljido Seven-Branched Sword (30110353701).jpg",
+   "licence": "CC0",
+   "author": "Gary Todd"
+  },
+  "R022": {
+   "kind": "illustration"
+  },
+  "R023": {
+   "kind": "illustration"
+  },
+  "U001": {
+   "kind": "illustration"
+  },
+  "P041": {
+   "kind": "illustration"
+  },
+  "P042": {
+   "kind": "illustration"
+  },
+  "P043": {
+   "kind": "illustration"
+  },
+  "P044": {
+   "kind": "illustration"
+  },
+  "P045": {
+   "kind": "illustration"
+  },
+  "H050": {
+   "kind": "photo",
+   "file": "Bronze Bowl with Inscription of \"Ho-u\" from Gyeongju, Korea.jpg",
+   "licence": "CC BY-SA 3.0",
+   "author": "Eggmoon"
+  },
+  "P048": {
+   "kind": "illustration"
+  },
+  "P049": {
+   "kind": "illustration"
+  },
+  "P050": {
+   "kind": "illustration"
+  },
+  "P051": {
+   "kind": "illustration"
+  },
+  "H056": {
+   "kind": "photo",
+   "file": "무령왕릉 지석 02.jpg",
+   "licence": "KOGL Type 1",
+   "author": "국립중앙박물관"
+  },
+  "H057": {
+   "kind": "photo",
+   "file": "무령왕릉 석수.jpg",
+   "licence": "KOGL Type 1",
+   "author": "국립중앙박물관"
+  },
+  "H058": {
+   "kind": "photo",
+   "file": "Korea-Baekje-Muryeong-crown155.jpg",
+   "licence": "Public domain",
+   "author": "Good friend100"
+  },
+  "P054": {
+   "kind": "illustration"
+  },
+  "P055": {
+   "kind": "illustration"
+  },
+  "P056": {
+   "kind": "illustration"
+  },
+  "P057": {
+   "kind": "illustration"
+  },
+  "P058": {
+   "kind": "illustration"
+  },
+  "P059": {
+   "kind": "illustration"
+  },
+  "P062": {
+   "kind": "illustration"
+  },
+  "P063": {
+   "kind": "illustration"
+  },
+  "P064": {
+   "kind": "illustration"
+  },
+  "H031": {
+   "kind": "photo",
+   "file": "Tomb Two of Seoul Seokchon-dong Gobungun.JPG",
+   "licence": "CC0",
+   "author": "Saigen Jiro"
+  },
+  "H032": {
+   "kind": "photo",
+   "file": "Pungnap Toseong.jpg",
+   "licence": "CC BY-SA 3.0",
+   "author": "Straitgate"
+  },
+  "H037": {
+   "kind": "illustration"
+  },
+  "H038": {
+   "kind": "illustration"
+  },
+  "H044": {
+   "kind": "photo",
+   "file": "몽촌토성.jpg",
+   "licence": "CC BY-SA 4.0",
+   "author": "Hahyejin"
+  },
+  "H049": {
+   "kind": "photo",
+   "file": "20230605 Stela for Gwanggaeto.jpg",
+   "licence": "CC BY-SA 4.0",
+   "author": "Yumeto"
+  },
+  "H051": {
+   "kind": "photo",
+   "file": "Chungju Goguryeo Stele.JPG",
+   "licence": "CC BY-SA 3.0",
+   "author": "Lawinc82"
+  },
+  "H055": {
+   "kind": "illustration"
+  },
+  "H059": {
+   "kind": "photo",
+   "file": "Pavilion in Gongsanseong Fortress.jpg",
+   "licence": "CC0",
+   "author": "Bernard Gagnon"
+  },
+  "H061": {
+   "kind": "photo",
+   "file": "북한산 신라 진흥왕 순수비.jpg",
+   "licence": "KOGL Type 1",
+   "author": "국립중앙박물관"
+  },
+  "H062": {
+   "kind": "photo",
+   "file": "Danyang Jeokseongbi 01.JPG",
+   "licence": "CC BY-SA 3.0",
+   "author": "Lawinc82"
+  },
+  "H063": {
+   "kind": "photo",
+   "file": "울진봉평신라비1.jpg",
+   "licence": "CC BY-SA 4.0",
+   "author": "Mansegmj"
+  },
+  "H067": {
+   "kind": "photo",
+   "file": "김해 대성동 고분군Ancient Tombs in Daeseong-dong, Gimhae 02.JPG",
+   "licence": "CC BY-SA 4.0",
+   "author": "HappyMidnight"
+  },
+  "H068": {
+   "kind": "photo",
+   "file": "고령 지산동 고분군 (2).jpg",
+   "licence": "CC BY-SA 4.0",
+   "author": "국가유산청"
+  },
+  "R031": {
+   "kind": "illustration"
+  },
+  "H070": {
+   "kind": "illustration"
+  },
+  "H071": {
+   "kind": "illustration"
+  }
+ },
+ "missing": [
+  "H069"
+ ]
+}
